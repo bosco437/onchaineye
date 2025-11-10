@@ -463,6 +463,21 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
 }
 
 /**
+ * Get chain-specific holder API URL (token holder list requires chain-specific endpoints)
+ */
+function getChainSpecificHolderApiUrl(chainId: ChainId): string {
+  const holderApiUrls: Record<ChainId, string> = {
+    ethereum: 'https://api.etherscan.io/api',
+    base: 'https://api.basescan.org/api',
+    bnb: 'https://api.bscscan.com/api',
+    optimism: 'https://api-optimistic.etherscan.io/api',
+    arbitrum: 'https://api.arbiscan.io/api',
+    polygon: 'https://api.polygonscan.com/api',
+  };
+  return holderApiUrls[chainId];
+}
+
+/**
  * Get token holder information
  */
 export async function getTokenHolders(
@@ -470,9 +485,10 @@ export async function getTokenHolders(
   chainId: ChainId = 'ethereum'
 ): Promise<TokenHolder[]> {
   try {
-    const chainConfig = CHAIN_CONFIGS[chainId];
-    const response = await axios.get(chainConfig.apiUrl, {
+    // Try V2 unified endpoint first
+    const v2Response = await axios.get('https://api.etherscan.io/v2/api', {
       params: {
+        chainid: getChainId(chainId),
         module: 'token',
         action: 'tokenholderlist',
         contractaddress: contractAddress,
@@ -482,19 +498,80 @@ export async function getTokenHolders(
       },
     });
 
-    if (response.data.status === '1' && response.data.result) {
-      return response.data.result.map((holder: any) => ({
+    if (v2Response.data.status === '1' && v2Response.data.result) {
+      return v2Response.data.result.map((holder: any) => ({
         address: holder.TokenHolderAddress,
         balance: holder.TokenHolderQuantity,
         percentage: (parseFloat(holder.TokenHolderQuantity) / 100).toFixed(2),
       }));
-    } else {
-      return [];
     }
-  } catch (error) {
+    
+    // If V2 fails with API Pro error, throw specific error
+    if (v2Response.data.message && v2Response.data.message.includes('API Pro')) {
+      throw new Error('API_PRO_REQUIRED');
+    }
+
+    // Fallback: Try to get holders from token transfers (less accurate but works with free API)
+    const transfersResponse = await axios.get('https://api.etherscan.io/v2/api', {
+      params: {
+        chainid: getChainId(chainId),
+        module: 'account',
+        action: 'tokentx',
+        contractaddress: contractAddress,
+        page: 1,
+        offset: 100,
+        sort: 'desc',
+        apikey: EVM_API_KEY,
+      },
+    });
+
+    if (transfersResponse.data.status === '1' && transfersResponse.data.result) {
+      // Aggregate holders from recent transfers
+      const holderMap = new Map<string, number>();
+      
+      for (const tx of transfersResponse.data.result) {
+        const to = tx.to.toLowerCase();
+        const value = parseFloat(tx.value);
+        
+        if (value > 0 && to !== '0x0000000000000000000000000000000000000000') {
+          holderMap.set(to, (holderMap.get(to) || 0) + value);
+        }
+      }
+
+      // Convert to array and sort by balance
+      const holders = Array.from(holderMap.entries())
+        .map(([address, balance]) => ({
+          address,
+          balance: balance.toString(),
+          percentage: '0', // Will be calculated later
+        }))
+        .sort((a, b) => parseFloat(b.balance) - parseFloat(a.balance))
+        .slice(0, 50);
+
+      return holders;
+    }
+
+    return [];
+  } catch (error: any) {
+    if (error.message === 'API_PRO_REQUIRED') {
+      throw error;
+    }
     console.error('Error fetching token holders:', error);
     return [];
   }
+}
+
+// Helper function to get numeric chain ID
+function getChainId(chainId: ChainId): number {
+  const chainIds: Record<ChainId, number> = {
+    ethereum: 1,
+    base: 8453,
+    bnb: 56,
+    optimism: 10,
+    arbitrum: 42161,
+    polygon: 137,
+  };
+  return chainIds[chainId];
 }
 
 /**

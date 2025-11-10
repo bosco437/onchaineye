@@ -51,13 +51,24 @@ export default function BubbleMapsPage() {
         `/api/bubble-maps/holders?address=${contractAddress}&chain=${chain}`
       );
 
+      const data = await response.json();
+      
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to fetch holder data');
+        // Handle API Pro requirement specifically
+        if (data.errorType === 'API_PRO_REQUIRED') {
+          setError(`${data.error}\n\n${data.suggestion}\n\nNote: Using fallback method with recent transfer data instead.`);
+        } else {
+          throw new Error(data.error || 'Failed to fetch holder data');
+        }
+        return;
       }
 
-      const data = await response.json();
       setTokenData(data);
+      
+      // Show note if using fallback data
+      if (data.note) {
+        setError(`ℹ️  ${data.note}`);
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to load bubble map data');
     } finally {
@@ -142,8 +153,8 @@ export default function BubbleMapsPage() {
             </div>
 
             {error && (
-              <Alert variant="destructive" className="mt-4">
-                <AlertDescription>{error}</AlertDescription>
+              <Alert variant={error.startsWith('ℹ️') ? 'default' : 'destructive'} className="mt-4">
+                <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
               </Alert>
             )}
           </CardContent>
