@@ -111,12 +111,12 @@ function DashboardContent() {
               Supported Chains
             </CardTitle>
             <CardDescription>
-              Onchaineye supports multiple EVM-compatible blockchains
+              Onchaineye supports multiple EVM-compatible blockchains and Solana
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
-              {['Ethereum', 'BNB Chain', 'Base', 'Polygon', 'Optimism', 'Arbitrum'].map((chain) => (
+              {['Ethereum', 'BNB Chain', 'Base', 'Polygon', 'Optimism', 'Arbitrum', 'Solana'].map((chain) => (
                 <div
                   key={chain}
                   className="px-4 py-2 rounded-full bg-primary/10 text-primary font-medium text-sm"

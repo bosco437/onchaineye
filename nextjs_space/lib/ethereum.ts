@@ -7,7 +7,7 @@ const MORALIS_API_KEY = process.env.MORALIS_API_KEY;
 const MORALIS_BASE_URL = 'https://deep-index.moralis.io/api/v2.2';
 
 // Chain configurations
-export type ChainId = 'ethereum' | 'base' | 'bnb' | 'optimism' | 'arbitrum' | 'polygon';
+export type ChainId = 'ethereum' | 'base' | 'bnb' | 'optimism' | 'arbitrum' | 'polygon' | 'solana';
 
 interface ChainConfig {
   id: ChainId;
@@ -16,7 +16,8 @@ interface ChainConfig {
   rpcUrl: string;
   nativeCurrency: string;
   explorerUrl: string;
-  moralisChainId: string; // Moralis chain identifier
+  moralisChainId?: string; // Moralis chain identifier (not used for Solana)
+  isSolana?: boolean; // Flag to identify Solana chain
 }
 
 export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
@@ -73,6 +74,15 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     nativeCurrency: 'MATIC',
     explorerUrl: 'https://polygonscan.com',
     moralisChainId: '0x89',
+  },
+  solana: {
+    id: 'solana',
+    name: 'Solana',
+    apiUrl: 'https://api.helius.xyz',
+    rpcUrl: `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`,
+    nativeCurrency: 'SOL',
+    explorerUrl: 'https://solscan.io',
+    isSolana: true,
   },
 };
 
@@ -693,6 +703,7 @@ function getChainSpecificHolderApiUrl(chainId: ChainId): string {
     optimism: 'https://api-optimistic.etherscan.io/api',
     arbitrum: 'https://api.arbiscan.io/api',
     polygon: 'https://api.polygonscan.com/api',
+    solana: 'https://api.helius.xyz', // Placeholder for Solana
   };
   return holderApiUrls[chainId];
 }

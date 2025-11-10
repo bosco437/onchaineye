@@ -2,7 +2,8 @@ export const dynamic = 'force-dynamic';
 
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getWalletBalance, getNativeTokenPrice, isValidAddress, ChainId } from '@/lib/ethereum';
+import { getWalletBalance, getNativeTokenPrice, isValidAddress, ChainId, CHAIN_CONFIGS } from '@/lib/ethereum';
+import { getSolanaBalance, getSolPrice, isValidSolanaAddress } from '@/lib/solana';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -18,6 +19,33 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Handle Solana chain separately
+    if (chain === 'solana') {
+      if (!isValidSolanaAddress(address)) {
+        return NextResponse.json(
+          { error: 'Invalid Solana address' },
+          { status: 400 }
+        );
+      }
+
+      const [balance, solPrice] = await Promise.all([
+        getSolanaBalance(address),
+        getSolPrice(),
+      ]);
+
+      const usdValue = (balance * solPrice).toFixed(2);
+
+      return NextResponse.json({
+        address,
+        balance: (balance * 1e9).toString(), // Convert to lamports
+        balanceInEth: balance.toString(), // Actually in SOL
+        usdValue,
+        tokenPrice: solPrice,
+        chain: 'solana',
+      });
+    }
+
+    // Handle EVM chains
     if (!isValidAddress(address)) {
       return NextResponse.json(
         { error: 'Invalid address' },

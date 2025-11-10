@@ -95,6 +95,18 @@ export default function AboutPage() {
                 <div className="font-semibold">BSC</div>
                 <div className="text-sm text-muted-foreground">Binance Smart Chain</div>
               </div>
+              <div className="text-center p-4 bg-muted rounded-lg">
+                <div className="font-semibold">Polygon</div>
+                <div className="text-sm text-muted-foreground">PoS Sidechain</div>
+              </div>
+              <div className="text-center p-4 bg-muted rounded-lg">
+                <div className="font-semibold">Optimism</div>
+                <div className="text-sm text-muted-foreground">Optimistic Rollup</div>
+              </div>
+              <div className="text-center p-4 bg-muted rounded-lg">
+                <div className="font-semibold">Solana</div>
+                <div className="text-sm text-muted-foreground">SPL Tokens</div>
+              </div>
             </div>
           </CardContent>
         </Card>

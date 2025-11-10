@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getWalletTransactions, isValidAddress, ChainId } from '@/lib/ethereum';
+import { getSolanaTransactions, isValidSolanaAddress } from '@/lib/solana';
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,6 +20,28 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Handle Solana chain separately
+    if (chain === 'solana') {
+      if (!isValidSolanaAddress(address)) {
+        return NextResponse.json(
+          { error: 'Invalid Solana address' },
+          { status: 400 }
+        );
+      }
+
+      const transactions = await getSolanaTransactions(address, limit);
+
+      return NextResponse.json({
+        address,
+        chain: 'solana',
+        transactions,
+        page,
+        limit,
+        count: transactions.length,
+      });
+    }
+
+    // Handle EVM chains
     if (!isValidAddress(address)) {
       return NextResponse.json(
         { error: 'Invalid address' },

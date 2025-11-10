@@ -1,0 +1,436 @@
+
+/**
+ * Solana blockchain utility functions using Helius API
+ */
+
+const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
+const HELIUS_RPC_URL = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_API_KEY}`;
+
+// Solana native token (SOL) mint address
+const SOL_MINT = 'So11111111111111111111111111111111111111112';
+
+/**
+ * Fetch SOL balance for a wallet address
+ */
+export async function getSolanaBalance(address: string): Promise<number> {
+  try {
+    const response = await fetch(HELIUS_RPC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getBalance',
+        params: [address],
+      }),
+    });
+
+    const data = await response.json();
+    
+    if (data.error) {
+      console.error('Helius getBalance error:', data.error);
+      throw new Error(data.error.message || 'Failed to fetch SOL balance');
+    }
+
+    // Convert lamports to SOL (1 SOL = 1e9 lamports)
+    const solBalance = data.result?.value ? data.result.value / 1e9 : 0;
+    return solBalance;
+  } catch (error) {
+    console.error('Error fetching SOL balance:', error);
+    throw error;
+  }
+}
+
+/**
+ * Fetch SPL token balances for a wallet address
+ */
+export async function getSolanaTokenBalances(address: string) {
+  try {
+    const response = await fetch(HELIUS_RPC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getTokenAccountsByOwner',
+        params: [
+          address,
+          { programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' },
+          { encoding: 'jsonParsed' },
+        ],
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      console.error('Helius getTokenAccountsByOwner error:', data.error);
+      throw new Error(data.error.message || 'Failed to fetch token balances');
+    }
+
+    const tokenAccounts = data.result?.value || [];
+    
+    // Fetch metadata for each token
+    const tokens = await Promise.all(
+      tokenAccounts.map(async (account: any) => {
+        const parsedInfo = account.account.data.parsed.info;
+        const mint = parsedInfo.mint;
+        const balance = parsedInfo.tokenAmount.uiAmount;
+        const decimals = parsedInfo.tokenAmount.decimals;
+
+        // Skip zero balance tokens
+        if (balance === 0) return null;
+
+        // Fetch token metadata
+        const metadata = await getTokenMetadata(mint);
+
+        return {
+          address: mint,
+          name: metadata.name || 'Unknown Token',
+          symbol: metadata.symbol || 'UNKNOWN',
+          balance: balance.toString(),
+          decimals,
+          logo: metadata.image || null,
+          price: metadata.price || null,
+          value: metadata.price ? (balance * metadata.price).toFixed(2) : null,
+        };
+      })
+    );
+
+    return tokens.filter((token) => token !== null);
+  } catch (error) {
+    console.error('Error fetching Solana token balances:', error);
+    throw error;
+  }
+}
+
+/**
+ * Fetch token metadata from Helius API
+ */
+async function getTokenMetadata(mintAddress: string) {
+  try {
+    const response = await fetch(`https://api.helius.xyz/v0/token-metadata?api-key=${HELIUS_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mintAccounts: [mintAddress],
+        includeOffChain: true,
+        disableCache: false,
+      }),
+    });
+
+    const data = await response.json();
+    
+    if (!data || data.length === 0) {
+      return { name: null, symbol: null, image: null, price: null };
+    }
+
+    const metadata = data[0];
+    const offChainData = metadata.offChainData || {};
+
+    // Fetch price from Jupiter or other DEX aggregators
+    const price = await getTokenPrice(mintAddress);
+
+    return {
+      name: offChainData.name || metadata.onChainData?.name || 'Unknown',
+      symbol: offChainData.symbol || metadata.onChainData?.symbol || 'UNKNOWN',
+      image: offChainData.image || null,
+      price,
+    };
+  } catch (error) {
+    console.error('Error fetching token metadata:', error);
+    return { name: null, symbol: null, image: null, price: null };
+  }
+}
+
+/**
+ * Fetch token price from Jupiter API
+ */
+async function getTokenPrice(mintAddress: string): Promise<number | null> {
+  try {
+    const response = await fetch(`https://price.jup.ag/v6/price?ids=${mintAddress}`);
+    const data = await response.json();
+
+    if (data.data && data.data[mintAddress]) {
+      return data.data[mintAddress].price;
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Error fetching token price:', error);
+    return null;
+  }
+}
+
+/**
+ * Fetch SOL price in USD
+ */
+export async function getSolPrice(): Promise<number> {
+  try {
+    const response = await fetch('https://price.jup.ag/v6/price?ids=So11111111111111111111111111111111111111112');
+    const data = await response.json();
+
+    if (data.data && data.data[SOL_MINT]) {
+      return data.data[SOL_MINT].price;
+    }
+
+    return 0;
+  } catch (error) {
+    console.error('Error fetching SOL price:', error);
+    return 0;
+  }
+}
+
+/**
+ * Fetch transaction history for a wallet address
+ */
+export async function getSolanaTransactions(address: string, limit: number = 20) {
+  try {
+    const response = await fetch(HELIUS_RPC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getSignaturesForAddress',
+        params: [address, { limit }],
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      console.error('Helius getSignaturesForAddress error:', data.error);
+      throw new Error(data.error.message || 'Failed to fetch transactions');
+    }
+
+    const signatures = data.result || [];
+
+    // Fetch detailed transaction info for each signature
+    const transactions = await Promise.all(
+      signatures.map(async (sig: any) => {
+        try {
+          const txResponse = await fetch(HELIUS_RPC_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'getTransaction',
+              params: [sig.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }],
+            }),
+          });
+
+          const txData = await txResponse.json();
+          const tx = txData.result;
+
+          if (!tx) return null;
+
+          // Parse transaction details
+          const blockTime = tx.blockTime;
+          const fee = tx.meta?.fee || 0;
+          const status = tx.meta?.err ? 'Failed' : 'Success';
+
+          // Extract transfer information
+          let value = '0';
+          let type = 'Unknown';
+          let from = '';
+          let to = '';
+
+          // Check for SOL transfers
+          const preBalances = tx.meta?.preBalances || [];
+          const postBalances = tx.meta?.postBalances || [];
+          const accountKeys = tx.transaction?.message?.accountKeys || [];
+
+          if (preBalances.length > 0 && postBalances.length > 0) {
+            for (let i = 0; i < accountKeys.length; i++) {
+              const account = accountKeys[i];
+              const accountPubkey = typeof account === 'string' ? account : account.pubkey;
+              
+              if (accountPubkey === address) {
+                const diff = (postBalances[i] - preBalances[i]) / 1e9;
+                if (diff !== 0) {
+                  value = Math.abs(diff).toString();
+                  type = diff > 0 ? 'Receive' : 'Send';
+                  from = diff < 0 ? address : accountKeys[0].pubkey || accountKeys[0];
+                  to = diff > 0 ? address : accountKeys[1]?.pubkey || accountKeys[1] || '';
+                }
+                break;
+              }
+            }
+          }
+
+          return {
+            hash: sig.signature,
+            from,
+            to,
+            value,
+            timestamp: blockTime || Math.floor(Date.now() / 1000),
+            status,
+            type,
+            fee: (fee / 1e9).toString(),
+          };
+        } catch (error) {
+          console.error('Error fetching transaction details:', error);
+          return null;
+        }
+      })
+    );
+
+    return transactions.filter((tx) => tx !== null);
+  } catch (error) {
+    console.error('Error fetching Solana transactions:', error);
+    throw error;
+  }
+}
+
+/**
+ * Fetch token info for a Solana token
+ */
+export async function getSolanaTokenInfo(mintAddress: string) {
+  try {
+    // Fetch token metadata
+    const metadataResponse = await fetch(`https://api.helius.xyz/v0/token-metadata?api-key=${HELIUS_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mintAccounts: [mintAddress],
+        includeOffChain: true,
+        disableCache: false,
+      }),
+    });
+
+    const metadataData = await metadataResponse.json();
+
+    if (!metadataData || metadataData.length === 0) {
+      throw new Error('Token not found');
+    }
+
+    const metadata = metadataData[0];
+    const offChainData = metadata.offChainData || {};
+    const onChainData = metadata.onChainData || {};
+
+    // Fetch supply info
+    const supplyResponse = await fetch(HELIUS_RPC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getTokenSupply',
+        params: [mintAddress],
+      }),
+    });
+
+    const supplyData = await supplyResponse.json();
+    const supply = supplyData.result?.value?.uiAmount || 0;
+    const decimals = supplyData.result?.value?.decimals || 0;
+
+    // Fetch price
+    const price = await getTokenPrice(mintAddress);
+
+    return {
+      address: mintAddress,
+      name: offChainData.name || onChainData.name || 'Unknown Token',
+      symbol: offChainData.symbol || onChainData.symbol || 'UNKNOWN',
+      decimals,
+      totalSupply: supply.toString(),
+      price: price || 0,
+      logo: offChainData.image || null,
+      description: offChainData.description || null,
+    };
+  } catch (error) {
+    console.error('Error fetching Solana token info:', error);
+    throw error;
+  }
+}
+
+/**
+ * Analyze a Solana token for risk factors
+ */
+export async function analyzeSolanaToken(mintAddress: string) {
+  try {
+    const tokenInfo = await getSolanaTokenInfo(mintAddress);
+
+    // Fetch token accounts to analyze holder distribution
+    const response = await fetch(HELIUS_RPC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getTokenLargestAccounts',
+        params: [mintAddress],
+      }),
+    });
+
+    const data = await response.json();
+    const largestAccounts = data.result?.value || [];
+
+    // Calculate holder distribution
+    const totalSupply = parseFloat(tokenInfo.totalSupply);
+    const topHolders = largestAccounts.slice(0, 10).map((account: any, index: number) => {
+      const balance = account.uiAmount || 0;
+      const percentage = totalSupply > 0 ? (balance / totalSupply) * 100 : 0;
+      
+      return {
+        rank: index + 1,
+        address: account.address,
+        balance: balance.toString(),
+        percentage: percentage.toFixed(2),
+      };
+    });
+
+    // Calculate risk score
+    let riskScore = 100;
+    const riskFactors = [];
+
+    // Check if top holder owns too much (centralization risk)
+    if (topHolders.length > 0 && parseFloat(topHolders[0].percentage) > 50) {
+      riskScore -= 30;
+      riskFactors.push({
+        type: 'High Concentration',
+        severity: 'high',
+        description: `Top holder owns ${topHolders[0].percentage}% of supply`,
+      });
+    } else if (topHolders.length > 0 && parseFloat(topHolders[0].percentage) > 30) {
+      riskScore -= 15;
+      riskFactors.push({
+        type: 'Moderate Concentration',
+        severity: 'medium',
+        description: `Top holder owns ${topHolders[0].percentage}% of supply`,
+      });
+    }
+
+    // Check if token has liquidity
+    if (!tokenInfo.price || tokenInfo.price === 0) {
+      riskScore -= 20;
+      riskFactors.push({
+        type: 'No Price Data',
+        severity: 'high',
+        description: 'Token has no active trading pairs or liquidity',
+      });
+    }
+
+    return {
+      token: tokenInfo,
+      holders: topHolders,
+      holderCount: largestAccounts.length,
+      riskScore: Math.max(0, riskScore),
+      riskFactors,
+      liquidity: tokenInfo.price ? tokenInfo.price * totalSupply : 0,
+    };
+  } catch (error) {
+    console.error('Error analyzing Solana token:', error);
+    throw error;
+  }
+}
+
+/**
+ * Validate Solana address format
+ */
+export function isValidSolanaAddress(address: string): boolean {
+  // Solana addresses are base58 encoded and typically 32-44 characters
+  const base58Regex = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  return base58Regex.test(address);
+}
