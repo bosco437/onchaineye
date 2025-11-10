@@ -44,12 +44,15 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto max-w-7xl flex h-16 items-center justify-between px-4">
         {/* Logo */}
-        <Link href="/" className="flex items-center space-x-2">
-          <Eye className="h-8 w-8 text-primary" />
-          <span className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+        <Link href="/" className="flex items-center space-x-2 group">
+          <div className="relative">
+            <Eye className="h-8 w-8 text-primary group-hover:scale-110 transition-transform duration-300" />
+            <div className="absolute inset-0 blur-lg opacity-0 group-hover:opacity-50 bg-primary/50 transition-opacity duration-300"></div>
+          </div>
+          <span className="text-2xl font-bold text-gradient">
             Onchaineye
           </span>
         </Link>
