@@ -220,7 +220,9 @@ export async function getWalletTransactions(
 export async function getTokenBalances(address: string, chainId: ChainId = 'ethereum'): Promise<any[]> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
-    const response = await axios.get(chainConfig.apiUrl, {
+    
+    // First get the list of tokens from transaction history
+    const txResponse = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
         action: 'tokentx',
@@ -232,25 +234,76 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
       },
     });
 
-    if (response.data.status === '1') {
-      // Group by token contract address and get unique tokens
-      const tokenMap = new Map();
-      
-      response.data.result.forEach((tx: any) => {
-        if (!tokenMap.has(tx.contractAddress)) {
-          tokenMap.set(tx.contractAddress, {
-            contractAddress: tx.contractAddress,
-            name: tx.tokenName,
-            symbol: tx.tokenSymbol,
-            decimals: tx.tokenDecimal,
-          });
-        }
-      });
-
-      return Array.from(tokenMap.values());
-    } else {
+    if (txResponse.data.status !== '1') {
       return [];
     }
+
+    // Group by token contract address and get unique tokens
+    const tokenMap = new Map();
+    
+    txResponse.data.result.forEach((tx: any) => {
+      if (!tokenMap.has(tx.contractAddress)) {
+        tokenMap.set(tx.contractAddress, {
+          contractAddress: tx.contractAddress,
+          name: tx.tokenName,
+          symbol: tx.tokenSymbol,
+          decimals: tx.tokenDecimal,
+        });
+      }
+    });
+
+    // Now fetch actual balances for each token
+    const tokens = Array.from(tokenMap.values());
+    const balancePromises = tokens.map(async (token) => {
+      try {
+        const balanceResponse = await axios.get(chainConfig.apiUrl, {
+          params: {
+            module: 'account',
+            action: 'tokenbalance',
+            contractaddress: token.contractAddress,
+            address: address,
+            tag: 'latest',
+            apikey: EVM_API_KEY,
+          },
+        });
+
+        if (balanceResponse.data.status === '1') {
+          const balance = balanceResponse.data.result;
+          const decimals = parseInt(token.decimals);
+          const balanceFormatted = (parseInt(balance) / Math.pow(10, decimals)).toFixed(4);
+
+          // Try to get price data from DexScreener
+          let usdValue = null;
+          let price = null;
+          try {
+            const priceData = await getDexScreenerData(token.contractAddress, chainId);
+            if (priceData) {
+              price = priceData.priceUsd;
+              usdValue = (parseFloat(balanceFormatted) * parseFloat(priceData.priceUsd)).toFixed(2);
+            }
+          } catch (priceError) {
+            // Price data not available, that's okay
+          }
+
+          return {
+            ...token,
+            balance: balance,
+            balanceFormatted: balanceFormatted,
+            price: price,
+            usdValue: usdValue,
+          };
+        }
+        return { ...token, balance: '0', balanceFormatted: '0', price: null, usdValue: null };
+      } catch (error) {
+        console.error(`Error fetching balance for token ${token.symbol}:`, error);
+        return { ...token, balance: '0', balanceFormatted: '0', price: null, usdValue: null };
+      }
+    });
+
+    const tokensWithBalances = await Promise.all(balancePromises);
+    
+    // Filter out tokens with zero balance
+    return tokensWithBalances.filter(token => parseFloat(token.balance) > 0);
   } catch (error) {
     console.error('Error fetching token balances:', error);
     throw error;

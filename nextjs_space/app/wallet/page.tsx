@@ -31,6 +31,10 @@ interface Token {
   name: string;
   symbol: string;
   decimals: string;
+  balance?: string;
+  balanceFormatted?: string;
+  price?: string;
+  usdValue?: string;
 }
 
 export default function WalletPage() {
@@ -102,6 +106,22 @@ export default function WalletPage() {
     return new Date(timestamp).toLocaleString();
   };
 
+  const calculatePortfolioValue = () => {
+    if (!walletData) return 0;
+    
+    // Start with native balance value
+    let totalValue = parseFloat(walletData.usdValue) || 0;
+    
+    // Add token values
+    tokens.forEach(token => {
+      if (token.usdValue) {
+        totalValue += parseFloat(token.usdValue);
+      }
+    });
+    
+    return totalValue;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -165,7 +185,18 @@ export default function WalletPage() {
         {walletData && (
           <>
             {/* Balance Overview */}
-            <div className="grid md:grid-cols-3 gap-6 mb-8">
+            <div className="grid md:grid-cols-4 gap-6 mb-8">
+              <Card className="md:col-span-1">
+                <CardHeader className="pb-3">
+                  <CardDescription>Total Portfolio Value</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-primary">
+                    ${calculatePortfolioValue().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                </CardContent>
+              </Card>
+
               <Card>
                 <CardHeader className="pb-3">
                   <CardDescription>Wallet Address</CardDescription>
@@ -197,18 +228,24 @@ export default function WalletPage() {
                     <p className="text-2xl font-bold">{parseFloat(walletData.balanceInEth).toFixed(4)}</p>
                     <p className="text-muted-foreground">{CHAIN_CONFIGS[selectedChain].nativeCurrency}</p>
                   </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    ${parseFloat(walletData.usdValue).toLocaleString()}
+                  </p>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardDescription>USD Value</CardDescription>
+                  <CardDescription>Token Holdings</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-baseline gap-2">
-                    <p className="text-2xl font-bold">${parseFloat(walletData.usdValue).toLocaleString()}</p>
-                    <p className="text-sm text-muted-foreground">@${walletData.ethPrice.toFixed(2)}</p>
+                    <p className="text-2xl font-bold">{tokens.length}</p>
+                    <p className="text-muted-foreground">tokens</p>
                   </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {tokens.filter(t => t.usdValue).length} with price data
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -269,7 +306,7 @@ export default function WalletPage() {
                                   asChild
                                 >
                                   <a
-                                    href={`https://etherscan.io/tx/${tx.hash}`}
+                                    href={`${CHAIN_CONFIGS[selectedChain].explorerUrl}/tx/${tx.hash}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                   >
@@ -290,7 +327,7 @@ export default function WalletPage() {
                             </div>
                             <div className="mt-2">
                               <p className="text-lg font-semibold">
-                                {parseFloat(tx.valueInEth).toFixed(6)} ETH
+                                {parseFloat(tx.valueInEth).toFixed(6)} {CHAIN_CONFIGS[selectedChain].nativeCurrency}
                               </p>
                             </div>
                           </div>
@@ -317,13 +354,38 @@ export default function WalletPage() {
                             key={token.contractAddress}
                             className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                           >
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="font-semibold">{token.name}</p>
-                                <p className="text-sm text-muted-foreground">{token.symbol}</p>
-                                <p className="text-xs font-mono text-muted-foreground mt-1">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                  <div>
+                                    <p className="font-semibold">{token.name}</p>
+                                    <p className="text-sm text-muted-foreground">{token.symbol}</p>
+                                  </div>
+                                </div>
+                                <p className="text-xs font-mono text-muted-foreground mb-3">
                                   {truncateAddress(token.contractAddress)}
                                 </p>
+                                {token.balanceFormatted && (
+                                  <div className="space-y-1">
+                                    <div className="flex items-baseline gap-2">
+                                      <p className="text-lg font-semibold">
+                                        {parseFloat(token.balanceFormatted).toLocaleString()} {token.symbol}
+                                      </p>
+                                    </div>
+                                    {token.usdValue && (
+                                      <div className="flex items-baseline gap-2">
+                                        <p className="text-base text-muted-foreground">
+                                          ${parseFloat(token.usdValue).toLocaleString()}
+                                        </p>
+                                        {token.price && (
+                                          <p className="text-xs text-muted-foreground">
+                                            @ ${parseFloat(token.price).toFixed(6)}
+                                          </p>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                               <div className="flex gap-2">
                                 <Button
@@ -343,7 +405,7 @@ export default function WalletPage() {
                                   asChild
                                 >
                                   <a
-                                    href={`https://etherscan.io/token/${token.contractAddress}`}
+                                    href={`${CHAIN_CONFIGS[selectedChain].explorerUrl}/token/${token.contractAddress}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                   >
