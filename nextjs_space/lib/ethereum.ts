@@ -306,21 +306,28 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
     // Try Moralis API first
     if (MORALIS_API_KEY) {
       try {
+        console.log(`Fetching token balances for ${address} on ${chainId} using Moralis...`);
+        
         const response = await axios.get(`${MORALIS_BASE_URL}/${address}/erc20`, {
           headers: {
             'X-API-Key': MORALIS_API_KEY,
+            'accept': 'application/json',
           },
           params: {
             chain: chainConfig.moralisChainId,
           },
         });
 
+        console.log(`Moralis API response status: ${response.status}`);
+        console.log(`Moralis API returned ${response.data?.length || 0} tokens`);
+
         if (response.data && Array.isArray(response.data)) {
+          // Process tokens with price data
           const tokensWithPrices = await Promise.all(
             response.data.map(async (token: any) => {
               const decimals = parseInt(token.decimals || '18');
               const balance = token.balance;
-              const balanceFormatted = (parseInt(balance) / Math.pow(10, decimals)).toFixed(4);
+              const balanceFormatted = (parseFloat(balance) / Math.pow(10, decimals)).toFixed(6);
 
               // Try to get price data from Moralis
               let usdValue = null;
@@ -332,6 +339,7 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
                   {
                     headers: {
                       'X-API-Key': MORALIS_API_KEY,
+                      'accept': 'application/json',
                     },
                     params: {
                       chain: chainConfig.moralisChainId,
@@ -343,30 +351,41 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
                   price = priceResponse.data.usdPrice.toString();
                   usdValue = (parseFloat(balanceFormatted) * parseFloat(price)).toFixed(2);
                 }
-              } catch (priceError) {
-                // Price not available, that's okay
+              } catch (priceError: any) {
+                // Price not available, that's okay - many tokens don't have price data
+                console.log(`No price data for ${token.symbol}:`, priceError.response?.data?.message || priceError.message);
               }
 
               return {
                 contractAddress: token.token_address,
-                name: token.name,
-                symbol: token.symbol,
+                name: token.name || 'Unknown Token',
+                symbol: token.symbol || '???',
                 decimals: token.decimals,
                 balance: balance,
                 balanceFormatted: balanceFormatted,
                 price: price,
                 usdValue: usdValue,
-                logo: token.logo,
-                thumbnail: token.thumbnail,
+                logo: token.logo || null,
+                thumbnail: token.thumbnail || null,
               };
             })
           );
 
           // Filter out tokens with zero balance
-          return tokensWithPrices.filter(token => parseFloat(token.balance) > 0);
+          const nonZeroTokens = tokensWithPrices.filter(token => parseFloat(token.balance) > 0);
+          console.log(`Returning ${nonZeroTokens.length} tokens with non-zero balance`);
+          
+          return nonZeroTokens;
         }
-      } catch (moralisError) {
-        console.log('Moralis API error, falling back to Etherscan:', moralisError);
+
+        return [];
+      } catch (moralisError: any) {
+        console.error('Moralis API error details:', {
+          message: moralisError.message,
+          response: moralisError.response?.data,
+          status: moralisError.response?.status,
+        });
+        console.log('Falling back to Etherscan API...');
       }
     }
 
