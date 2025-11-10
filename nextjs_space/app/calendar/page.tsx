@@ -1,15 +1,12 @@
+'use client';
 
 import Link from 'next/link'
+import { ProtectedRoute } from '@/components/protected-route'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Calendar, ArrowLeft } from 'lucide-react'
 
-export const metadata = {
-  title: 'Launch Calendar | Onchaineye',
-  description: 'Stay updated with upcoming token launches, ICOs, and project milestones.',
-}
-
-export default function CalendarPage() {
+function CalendarPageContent() {
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
       <div className="space-y-8">
@@ -69,4 +66,13 @@ export default function CalendarPage() {
       </div>
     </div>
   )
+}
+
+
+export default function CalendarPage() {
+  return (
+    <ProtectedRoute>
+      <CalendarPageContent />
+    </ProtectedRoute>
+  );
 }

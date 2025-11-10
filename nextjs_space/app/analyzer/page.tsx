@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ProtectedRoute } from '@/components/protected-route';
 import { TrendingUp, Search, Copy, Check, ExternalLink, Shield, AlertTriangle, Info, Users, DollarSign, Droplet, BarChart3, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,7 +59,7 @@ interface AnalyticsData {
   };
 }
 
-export default function AnalyzerPage() {
+function AnalyzerPageContent() {
   const [address, setAddress] = useState('');
   const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [tokenData, setTokenData] = useState<TokenData | null>(null);
@@ -748,5 +749,14 @@ export default function AnalyzerPage() {
         )}
       </div>
     </div>
+  );
+}
+
+
+export default function AnalyzerPage() {
+  return (
+    <ProtectedRoute>
+      <AnalyzerPageContent />
+    </ProtectedRoute>
   );
 }

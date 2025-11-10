@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ProtectedRoute } from '@/components/protected-route';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,7 +30,7 @@ interface TokenData {
   chain: string;
 }
 
-export default function BubbleMapsPage() {
+function BubbleMapsPageContent() {
   const [contractAddress, setContractAddress] = useState('');
   const [chain, setChain] = useState('ethereum');
   const [loading, setLoading] = useState(false);
@@ -319,5 +320,14 @@ export default function BubbleMapsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+
+export default function BubbleMapsPage() {
+  return (
+    <ProtectedRoute>
+      <BubbleMapsPageContent />
+    </ProtectedRoute>
   );
 }

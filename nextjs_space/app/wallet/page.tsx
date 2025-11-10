@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { ProtectedRoute } from '@/components/protected-route';
 import { Wallet, Search, TrendingUp, Activity, ExternalLink, Copy, Check, Star, Trash2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,7 +52,7 @@ interface WatchlistItem {
   };
 }
 
-export default function WalletPage() {
+function WalletPageContent() {
   const { data: session } = useSession() || {};
   const [address, setAddress] = useState('');
   const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
@@ -658,5 +659,13 @@ export default function WalletPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function WalletPage() {
+  return (
+    <ProtectedRoute>
+      <WalletPageContent />
+    </ProtectedRoute>
   );
 }

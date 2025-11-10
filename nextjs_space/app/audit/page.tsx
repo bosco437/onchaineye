@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ProtectedRoute } from '@/components/protected-route';
 import { Shield, Search, AlertTriangle, CheckCircle, XCircle, Info, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +32,7 @@ interface AuditResult {
   };
 }
 
-export default function AuditPage() {
+function AuditPageContent() {
   const [address, setAddress] = useState('');
   const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [auditResult, setAuditResult] = useState<AuditResult | null>(null);
@@ -346,5 +347,14 @@ export default function AuditPage() {
         )}
       </div>
     </div>
+  );
+}
+
+
+export default function AuditPage() {
+  return (
+    <ProtectedRoute>
+      <AuditPageContent />
+    </ProtectedRoute>
   );
 }
