@@ -5,10 +5,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getWalletBalance, getNativeTokenPrice, isValidAddress, ChainId } from '@/lib/ethereum';
 
 export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const address = searchParams.get('address');
+  const chain = (searchParams.get('chain') || 'ethereum') as ChainId;
+  
   try {
-    const searchParams = request.nextUrl.searchParams;
-    const address = searchParams.get('address');
-    const chain = (searchParams.get('chain') || 'ethereum') as ChainId;
 
     if (!address) {
       return NextResponse.json(
@@ -38,8 +39,21 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error('Error in balance API:', error);
+    
+    // Check if it's a rate limit error
+    const errorMessage = error.message || 'Failed to fetch wallet balance';
+    if (errorMessage.includes('high network activity') || errorMessage.includes('temporarily unavailable')) {
+      return NextResponse.json(
+        { 
+          error: 'API temporarily unavailable due to high network activity. Please try again in a few moments.',
+          chain: chain
+        },
+        { status: 503 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch wallet balance' },
+      { error: errorMessage, chain: chain },
       { status: 500 }
     );
   }

@@ -28,7 +28,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   base: {
     id: 'base',
     name: 'Base',
-    apiUrl: 'https://api.basescan.org/v2/api?chainid=8453',
+    apiUrl: 'https://api.etherscan.io/v2/api?chainid=8453',
     rpcUrl: 'https://mainnet.base.org',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://basescan.org',
@@ -36,7 +36,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   bnb: {
     id: 'bnb',
     name: 'BNB Smart Chain',
-    apiUrl: 'https://api.bscscan.com/v2/api?chainid=56',
+    apiUrl: 'https://api.etherscan.io/v2/api?chainid=56',
     rpcUrl: 'https://bsc-dataseed.binance.org',
     nativeCurrency: 'BNB',
     explorerUrl: 'https://bscscan.com',
@@ -44,7 +44,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   optimism: {
     id: 'optimism',
     name: 'Optimism',
-    apiUrl: 'https://api-optimistic.etherscan.io/v2/api?chainid=10',
+    apiUrl: 'https://api.etherscan.io/v2/api?chainid=10',
     rpcUrl: 'https://mainnet.optimism.io',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://optimistic.etherscan.io',
@@ -52,7 +52,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   arbitrum: {
     id: 'arbitrum',
     name: 'Arbitrum One',
-    apiUrl: 'https://api.arbiscan.io/v2/api?chainid=42161',
+    apiUrl: 'https://api.etherscan.io/v2/api?chainid=42161',
     rpcUrl: 'https://arb1.arbitrum.io/rpc',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://arbiscan.io',
@@ -60,7 +60,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   polygon: {
     id: 'polygon',
     name: 'Polygon',
-    apiUrl: 'https://api.polygonscan.com/v2/api?chainid=137',
+    apiUrl: 'https://api.etherscan.io/v2/api?chainid=137',
     rpcUrl: 'https://polygon-rpc.com',
     nativeCurrency: 'MATIC',
     explorerUrl: 'https://polygonscan.com',
@@ -167,7 +167,9 @@ export async function getWalletBalance(address: string, chainId: ChainId = 'ethe
         chain: chainId,
       };
     } else {
-      throw new Error(response.data.message || 'Failed to fetch balance');
+      // Include the result message which contains detailed error info
+      const errorMsg = response.data.result || response.data.message || 'Failed to fetch balance';
+      throw new Error(errorMsg);
     }
   } catch (error) {
     console.error('Error fetching wallet balance:', error);
