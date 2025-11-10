@@ -20,7 +20,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   ethereum: {
     id: 'ethereum',
     name: 'Ethereum',
-    apiUrl: 'https://api.etherscan.io/api',
+    apiUrl: 'https://api.etherscan.io/v2/api?chainid=1',
     rpcUrl: 'https://eth.llamarpc.com',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://etherscan.io',
@@ -28,7 +28,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   base: {
     id: 'base',
     name: 'Base',
-    apiUrl: 'https://api.basescan.org/api',
+    apiUrl: 'https://api.basescan.org/v2/api?chainid=8453',
     rpcUrl: 'https://mainnet.base.org',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://basescan.org',
@@ -36,7 +36,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   bnb: {
     id: 'bnb',
     name: 'BNB Smart Chain',
-    apiUrl: 'https://api.bscscan.com/api',
+    apiUrl: 'https://api.bscscan.com/v2/api?chainid=56',
     rpcUrl: 'https://bsc-dataseed.binance.org',
     nativeCurrency: 'BNB',
     explorerUrl: 'https://bscscan.com',
@@ -44,7 +44,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   optimism: {
     id: 'optimism',
     name: 'Optimism',
-    apiUrl: 'https://api-optimistic.etherscan.io/api',
+    apiUrl: 'https://api-optimistic.etherscan.io/v2/api?chainid=10',
     rpcUrl: 'https://mainnet.optimism.io',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://optimistic.etherscan.io',
@@ -52,7 +52,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
   arbitrum: {
     id: 'arbitrum',
     name: 'Arbitrum One',
-    apiUrl: 'https://api.arbiscan.io/api',
+    apiUrl: 'https://api.arbiscan.io/v2/api?chainid=42161',
     rpcUrl: 'https://arb1.arbitrum.io/rpc',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://arbiscan.io',
