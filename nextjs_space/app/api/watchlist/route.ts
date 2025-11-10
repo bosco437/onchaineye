@@ -14,6 +14,7 @@ function mapChainIdToEnum(chainId: ChainId): string {
     bnb: 'BSC',
     optimism: 'ETHEREUM', // Using ETHEREUM as fallback for unsupported chains
     polygon: 'ETHEREUM',  // Using ETHEREUM as fallback for unsupported chains
+    solana: 'SOLANA',
   };
   return mapping[chainId] || 'ETHEREUM';
 }

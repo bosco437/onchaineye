@@ -94,6 +94,7 @@ function WalletPageContent() {
       bnb: 'BSC',
       optimism: 'ETHEREUM',
       polygon: 'ETHEREUM',
+      solana: 'SOLANA',
     };
     return mapping[chainId] || 'ETHEREUM';
   };

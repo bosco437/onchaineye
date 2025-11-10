@@ -801,6 +801,7 @@ function getChainId(chainId: ChainId): number {
     optimism: 10,
     arbitrum: 42161,
     polygon: 137,
+    solana: 900000001, // Solana mainnet-beta chain ID
   };
   return chainIds[chainId];
 }
@@ -942,6 +943,7 @@ const DEXSCREENER_CHAIN_MAP: Record<ChainId, string> = {
   optimism: 'optimism',
   arbitrum: 'arbitrum',
   polygon: 'polygon',
+  solana: 'solana',
 };
 
 /**
