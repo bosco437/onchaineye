@@ -1,0 +1,224 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/onchaineye/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+// User accounts with role-based access
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String?
+  role          UserRole  @default(USER)
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  accounts      Account[]
+  sessions      Session[]
+  watchlists    Watchlist[]
+  launchSubmissions TokenLaunch[]
+  apiKeys       ApiKey[]
+  auditReports  AuditReport[]
+  
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// User roles
+enum UserRole {
+  USER
+  ADMIN
+}
+
+// User watchlists for tracking tokens and wallets
+model Watchlist {
+  id          String      @id @default(cuid())
+  userId      String
+  type        WatchType   // TOKEN or WALLET
+  address     String      // Contract address or wallet address
+  chain       Chain
+  name        String?     // Token name or custom wallet name
+  symbol      String?     // Token symbol
+  addedAt     DateTime    @default(now())
+  
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, address, chain])
+  @@map("watchlists")
+}
+
+enum WatchType {
+  TOKEN
+  WALLET
+}
+
+// Blockchain chains supported
+enum Chain {
+  ETHEREUM
+  BASE
+  ARBITRUM
+  BSC
+  SOLANA
+}
+
+// Token launch calendar submissions
+model TokenLaunch {
+  id              String        @id @default(cuid())
+  submittedBy     String
+  status          LaunchStatus  @default(PENDING)
+  
+  // Required fields
+  tokenName       String
+  symbol          String
+  launchDate      DateTime
+  chain           Chain
+  
+  // Optional fields
+  websiteUrl      String?
+  twitterUrl      String?
+  telegramUrl     String?
+  discordUrl      String?
+  logoUrl         String?       // Cloud storage path
+  description     String?       @db.Text
+  contractAddress String?       // Filled after launch
+  
+  // Admin fields
+  approvedBy      String?
+  rejectedReason  String?
+  approvedAt      DateTime?
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  user            User          @relation(fields: [submittedBy], references: [id])
+  
+  @@map("token_launches")
+}
+
+enum LaunchStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Smart contract audit reports
+model AuditReport {
+  id              String        @id @default(cuid())
+  userId          String
+  contractAddress String
+  chain           Chain
+  
+  // Contract details
+  tokenName       String?
+  tokenSymbol     String?
+  isVerified      Boolean       @default(false)
+  ownershipStatus String?       // "RENOUNCED", "ACTIVE", "UNKNOWN"
+  contractAge     Int?          // Days since deployment
+  
+  // Risk assessment
+  riskLevel       RiskLevel
+  securityScore   Int           // 0-100
+  healthScore     Int           // 0-100
+  
+  // Function analysis
+  hasMintFunction     Boolean   @default(false)
+  hasBlacklistFunction Boolean  @default(false)
+  hasPauseFunction    Boolean   @default(false)
+  hasHoneypotRisk     Boolean   @default(false)
+  hasHiddenFees       Boolean   @default(false)
+  
+  // AI analysis
+  aiSummary       String        @db.Text
+  findings        String        @db.Text // JSON array of findings
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  user            User          @relation(fields: [userId], references: [id])
+  
+  @@unique([contractAddress, chain])
+  @@map("audit_reports")
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// User API keys for blockchain data
+model ApiKey {
+  id          String    @id @default(cuid())
+  userId      String
+  provider    String    // "ETHERSCAN", "BASESCAN", "ALCHEMY", "INFURA"
+  keyName     String    // Display name for the key
+  encryptedKey String   // Encrypted API key
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, provider])
+  @@map("api_keys")
+}
+
+// Platform analytics and metrics
+model PlatformStats {
+  id              String    @id @default(cuid())
+  totalUsers      Int       @default(0)
+  totalTokensAnalyzed Int   @default(0)
+  totalAudits     Int       @default(0)
+  totalLaunches   Int       @default(0)
+  updatedAt       DateTime  @updatedAt
+  
+  @@map("platform_stats")
+}
