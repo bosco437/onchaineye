@@ -1,0 +1,36 @@
+export const dynamic = 'force-dynamic';
+
+
+import { NextRequest, NextResponse } from 'next/server';
+import { getTokenInfo, isValidAddress } from '@/lib/ethereum';
+
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams;
+    const address = searchParams.get('address');
+
+    if (!address) {
+      return NextResponse.json(
+        { error: 'Token contract address is required' },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidAddress(address)) {
+      return NextResponse.json(
+        { error: 'Invalid contract address' },
+        { status: 400 }
+      );
+    }
+
+    const tokenInfo = await getTokenInfo(address);
+
+    return NextResponse.json(tokenInfo);
+  } catch (error: any) {
+    console.error('Error in token info API:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to fetch token information' },
+      { status: 500 }
+    );
+  }
+}

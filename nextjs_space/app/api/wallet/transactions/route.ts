@@ -1,0 +1,44 @@
+export const dynamic = 'force-dynamic';
+
+
+import { NextRequest, NextResponse } from 'next/server';
+import { getWalletTransactions, isValidAddress } from '@/lib/ethereum';
+
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams;
+    const address = searchParams.get('address');
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '10');
+
+    if (!address) {
+      return NextResponse.json(
+        { error: 'Wallet address is required' },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidAddress(address)) {
+      return NextResponse.json(
+        { error: 'Invalid Ethereum address' },
+        { status: 400 }
+      );
+    }
+
+    const transactions = await getWalletTransactions(address, page, limit);
+
+    return NextResponse.json({
+      address,
+      transactions,
+      page,
+      limit,
+      count: transactions.length,
+    });
+  } catch (error: any) {
+    console.error('Error in transactions API:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to fetch transactions' },
+      { status: 500 }
+    );
+  }
+}

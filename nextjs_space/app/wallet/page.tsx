@@ -1,72 +1,366 @@
+'use client';
 
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Wallet, ArrowLeft } from 'lucide-react'
+import { useState } from 'react';
+import { Wallet, Search, TrendingUp, Activity, ExternalLink, Copy, Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export const metadata = {
-  title: 'Wallet Tracker | Onchaineye',
-  description: 'Track wallet activities, transaction history, and connected wallets.',
+interface WalletData {
+  address: string;
+  balanceInEth: string;
+  usdValue: string;
+  ethPrice: number;
+}
+
+interface Transaction {
+  hash: string;
+  from: string;
+  to: string;
+  valueInEth: string;
+  timestamp: string;
+  status: string;
+}
+
+interface Token {
+  contractAddress: string;
+  name: string;
+  symbol: string;
+  decimals: string;
 }
 
 export default function WalletPage() {
-  return (
-    <div className="container mx-auto max-w-7xl px-4 py-8">
-      <div className="space-y-8">
-        <div className="flex items-center space-x-4">
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Home
-            </Link>
-          </Button>
-        </div>
+  const [address, setAddress] = useState('');
+  const [walletData, setWalletData] = useState<WalletData | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [tokens, setTokens] = useState<Token[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [copiedHash, setCopiedHash] = useState<string | null>(null);
 
-        <div className="text-center space-y-4">
-          <div className="flex justify-center">
-            <div className="p-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500">
-              <Wallet className="h-12 w-12 text-white" />
+  const handleSearch = async () => {
+    if (!address.trim()) {
+      setError('Please enter a wallet address');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+
+    try {
+      // Fetch wallet balance
+      const balanceResponse = await fetch(`/api/wallet/balance?address=${address}`);
+      const balanceData = await balanceResponse.json();
+
+      if (!balanceResponse.ok) {
+        throw new Error(balanceData.error || 'Failed to fetch balance');
+      }
+
+      setWalletData(balanceData);
+
+      // Fetch transactions
+      const txResponse = await fetch(`/api/wallet/transactions?address=${address}&limit=20`);
+      const txData = await txResponse.json();
+
+      if (txResponse.ok) {
+        setTransactions(txData.transactions);
+      }
+
+      // Fetch token balances
+      const tokensResponse = await fetch(`/api/wallet/tokens?address=${address}`);
+      const tokensData = await tokensResponse.json();
+
+      if (tokensResponse.ok) {
+        setTokens(tokensData.tokens);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Failed to fetch wallet data');
+      setWalletData(null);
+      setTransactions([]);
+      setTokens([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copyToClipboard = (text: string, identifier: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedHash(identifier);
+    setTimeout(() => setCopiedHash(null), 2000);
+  };
+
+  const truncateAddress = (addr: string) => {
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  };
+
+  const formatDate = (timestamp: string) => {
+    return new Date(timestamp).toLocaleString();
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-3 bg-primary/10 rounded-lg">
+              <Wallet className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold">Wallet Tracker</h1>
+              <p className="text-muted-foreground">Track Ethereum wallets in real-time</p>
             </div>
           </div>
-          <h1 className="text-4xl font-bold">Wallet Tracker</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Track wallet activities, transaction history, and connected wallets across multiple chains.
-          </p>
         </div>
 
-        <Card className="max-w-2xl mx-auto">
+        {/* Search Section */}
+        <Card className="mb-8">
           <CardHeader>
-            <CardTitle>Coming Soon</CardTitle>
+            <CardTitle>Search Wallet</CardTitle>
             <CardDescription>
-              The Wallet Tracker feature is currently under development.
+              Enter an Ethereum wallet address to view balance, transactions, and token holdings
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <p className="text-muted-foreground">
-                This feature will provide:
-              </p>
-              <ul className="list-disc list-inside space-y-2 text-sm">
-                <li>Real-time wallet balance tracking</li>
-                <li>Complete transaction history</li>
-                <li>Connected wallets analysis</li>
-                <li>Transaction filtering and search</li>
-                <li>Multi-chain support</li>
-                <li>Portfolio tracking</li>
-                <li>Watchlist integration</li>
-                <li>Export functionality</li>
-              </ul>
-              <div className="pt-4">
-                <Button asChild>
-                  <Link href="/auth/register">
-                    Get Notified When Available
-                  </Link>
-                </Button>
-              </div>
+            <div className="flex gap-3">
+              <Input
+                type="text"
+                placeholder="0x... (Ethereum address)"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                className="flex-1"
+              />
+              <Button onClick={handleSearch} disabled={loading}>
+                <Search className="h-4 w-4 mr-2" />
+                {loading ? 'Searching...' : 'Search'}
+              </Button>
             </div>
+            {error && (
+              <p className="text-sm text-destructive mt-2">{error}</p>
+            )}
           </CardContent>
         </Card>
+
+        {/* Wallet Data Display */}
+        {walletData && (
+          <>
+            {/* Balance Overview */}
+            <div className="grid md:grid-cols-3 gap-6 mb-8">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardDescription>Wallet Address</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <p className="font-mono text-sm">{truncateAddress(walletData.address)}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => copyToClipboard(walletData.address, 'wallet')}
+                    >
+                      {copiedHash === 'wallet' ? (
+                        <Check className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardDescription>ETH Balance</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-baseline gap-2">
+                    <p className="text-2xl font-bold">{parseFloat(walletData.balanceInEth).toFixed(4)}</p>
+                    <p className="text-muted-foreground">ETH</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardDescription>USD Value</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-baseline gap-2">
+                    <p className="text-2xl font-bold">${parseFloat(walletData.usdValue).toLocaleString()}</p>
+                    <p className="text-sm text-muted-foreground">@${walletData.ethPrice.toFixed(2)}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Transactions & Tokens Tabs */}
+            <Tabs defaultValue="transactions" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-md">
+                <TabsTrigger value="transactions">
+                  <Activity className="h-4 w-4 mr-2" />
+                  Transactions ({transactions.length})
+                </TabsTrigger>
+                <TabsTrigger value="tokens">
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Tokens ({tokens.length})
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="transactions" className="mt-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Recent Transactions</CardTitle>
+                    <CardDescription>Latest 20 transactions for this wallet</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {transactions.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-8">No transactions found</p>
+                    ) : (
+                      <div className="space-y-4">
+                        {transactions.map((tx) => (
+                          <div
+                            key={tx.hash}
+                            className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="flex items-start justify-between mb-2">
+                              <div className="flex items-center gap-2">
+                                <Badge variant={tx.status === 'success' ? 'default' : 'destructive'}>
+                                  {tx.status}
+                                </Badge>
+                                <span className="text-sm text-muted-foreground">
+                                  {formatDate(tx.timestamp)}
+                                </span>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => copyToClipboard(tx.hash, tx.hash)}
+                                >
+                                  {copiedHash === tx.hash ? (
+                                    <Check className="h-4 w-4 text-green-500" />
+                                  ) : (
+                                    <Copy className="h-4 w-4" />
+                                  )}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  asChild
+                                >
+                                  <a
+                                    href={`https://etherscan.io/tx/${tx.hash}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                  </a>
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <p className="text-muted-foreground mb-1">From</p>
+                                <p className="font-mono">{truncateAddress(tx.from)}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground mb-1">To</p>
+                                <p className="font-mono">{truncateAddress(tx.to)}</p>
+                              </div>
+                            </div>
+                            <div className="mt-2">
+                              <p className="text-lg font-semibold">
+                                {parseFloat(tx.valueInEth).toFixed(6)} ETH
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="tokens" className="mt-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Token Holdings</CardTitle>
+                    <CardDescription>ERC-20 tokens held by this wallet</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {tokens.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-8">No tokens found</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {tokens.map((token) => (
+                          <div
+                            key={token.contractAddress}
+                            className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="font-semibold">{token.name}</p>
+                                <p className="text-sm text-muted-foreground">{token.symbol}</p>
+                                <p className="text-xs font-mono text-muted-foreground mt-1">
+                                  {truncateAddress(token.contractAddress)}
+                                </p>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => copyToClipboard(token.contractAddress, token.contractAddress)}
+                                >
+                                  {copiedHash === token.contractAddress ? (
+                                    <Check className="h-4 w-4 text-green-500" />
+                                  ) : (
+                                    <Copy className="h-4 w-4" />
+                                  )}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  asChild
+                                >
+                                  <a
+                                    href={`https://etherscan.io/token/${token.contractAddress}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                  </a>
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </>
+        )}
+
+        {/* Empty State */}
+        {!walletData && !loading && (
+          <Card>
+            <CardContent className="py-12">
+              <div className="text-center">
+                <Wallet className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-semibold mb-2">No Wallet Loaded</h3>
+                <p className="text-muted-foreground">
+                  Enter an Ethereum wallet address above to view its details
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
-  )
+  );
 }
