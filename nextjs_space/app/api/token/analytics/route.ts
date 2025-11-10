@@ -38,18 +38,19 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json({
         holderDistribution: {
-          topHolders: analysis.holders,
-          totalHolders: analysis.holderCount,
+          topHolders: analysis.holders || [],
+          totalHolders: analysis.holderCount || 0,
         },
         riskAnalysis: {
-          score: analysis.riskScore,
-          findings: analysis.riskFactors,
+          score: analysis.riskScore || 0,
+          riskFactors: analysis.riskFactors || [],
         },
         price: {
-          usd: analysis.token.price,
+          usd: analysis.token?.price || 0,
         },
         liquidity: {
-          totalLiquidity: analysis.liquidity,
+          totalLiquidity: analysis.liquidity || 0,
+          liquidityPairs: [], // Solana doesn't have liquidity pairs in the same format as EVM
         },
         chain: 'solana',
       });

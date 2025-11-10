@@ -388,28 +388,16 @@ export async function analyzeSolanaToken(mintAddress: string) {
     // Check if top holder owns too much (centralization risk)
     if (topHolders.length > 0 && parseFloat(topHolders[0].percentage) > 50) {
       riskScore -= 30;
-      riskFactors.push({
-        type: 'High Concentration',
-        severity: 'high',
-        description: `Top holder owns ${topHolders[0].percentage}% of supply`,
-      });
+      riskFactors.push(`High Concentration: Top holder owns ${topHolders[0].percentage}% of supply`);
     } else if (topHolders.length > 0 && parseFloat(topHolders[0].percentage) > 30) {
       riskScore -= 15;
-      riskFactors.push({
-        type: 'Moderate Concentration',
-        severity: 'medium',
-        description: `Top holder owns ${topHolders[0].percentage}% of supply`,
-      });
+      riskFactors.push(`Moderate Concentration: Top holder owns ${topHolders[0].percentage}% of supply`);
     }
 
     // Check if token has liquidity
     if (!tokenInfo.price || tokenInfo.price === 0) {
       riskScore -= 20;
-      riskFactors.push({
-        type: 'No Price Data',
-        severity: 'high',
-        description: 'Token has no active trading pairs or liquidity',
-      });
+      riskFactors.push('No Price Data: Token has no active trading pairs or liquidity');
     }
 
     return {
