@@ -109,9 +109,43 @@ export async function getSolanaTokenBalances(address: string) {
 }
 
 /**
- * Fetch token metadata from Helius API
+ * Fetch token metadata and price from DexScreener (primary) with Helius fallback
  */
 async function getTokenMetadata(mintAddress: string) {
+  // Try DexScreener first - it has comprehensive data for most tokens
+  try {
+    const response = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mintAddress}`, {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      
+      if (data.pairs && data.pairs.length > 0) {
+        // Get the most liquid pair (usually first)
+        const pair = data.pairs[0];
+        const baseToken = pair.baseToken;
+        
+        console.log(`Token metadata from DexScreener for ${mintAddress}:`, {
+          name: baseToken.name,
+          symbol: baseToken.symbol,
+          price: pair.priceUsd
+        });
+
+        return {
+          name: baseToken.name || 'Unknown',
+          symbol: baseToken.symbol || 'UNKNOWN',
+          image: pair.info?.imageUrl || null,
+          price: pair.priceUsd ? parseFloat(pair.priceUsd) : null,
+        };
+      }
+    }
+  } catch (error) {
+    console.error('DexScreener API error for token metadata:', error);
+  }
+
+  // Fallback to Helius API
   try {
     const response = await fetch(`https://api.helius.xyz/v0/token-metadata?api-key=${HELIUS_API_KEY}`, {
       method: 'POST',
@@ -132,8 +166,14 @@ async function getTokenMetadata(mintAddress: string) {
     const metadata = data[0];
     const offChainData = metadata.offChainData || {};
 
-    // Fetch price from Jupiter or other DEX aggregators
+    // Fetch price from Jupiter or other sources as fallback
     const price = await getTokenPrice(mintAddress);
+
+    console.log(`Token metadata from Helius for ${mintAddress}:`, {
+      name: offChainData.name || metadata.onChainData?.name,
+      symbol: offChainData.symbol || metadata.onChainData?.symbol,
+      price
+    });
 
     return {
       name: offChainData.name || metadata.onChainData?.name || 'Unknown',
@@ -142,7 +182,7 @@ async function getTokenMetadata(mintAddress: string) {
       price,
     };
   } catch (error) {
-    console.error('Error fetching token metadata:', error);
+    console.error('Error fetching token metadata from Helius:', error);
     return { name: null, symbol: null, image: null, price: null };
   }
 }
@@ -151,7 +191,29 @@ async function getTokenMetadata(mintAddress: string) {
  * Fetch token price from multiple sources with fallbacks
  */
 async function getTokenPrice(mintAddress: string): Promise<number | null> {
-  // Try Jupiter API first
+  // Try DexScreener first - most reliable for DEX-traded tokens
+  try {
+    const response = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mintAddress}`, {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data.pairs && data.pairs.length > 0) {
+        const pair = data.pairs[0];
+        if (pair.priceUsd) {
+          const price = parseFloat(pair.priceUsd);
+          console.log(`Token price from DexScreener for ${mintAddress}:`, price);
+          return price;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('DexScreener API error for token price:', error);
+  }
+
+  // Try Jupiter API as fallback
   try {
     const response = await fetch(`https://price.jup.ag/v6/price?ids=${mintAddress}`, {
       headers: { 'Accept': 'application/json' },
@@ -172,7 +234,7 @@ async function getTokenPrice(mintAddress: string): Promise<number | null> {
     console.error('Jupiter API error for token price:', error);
   }
 
-  // Try CoinGecko as fallback for popular tokens
+  // Try CoinGecko as last fallback for popular tokens
   try {
     const response = await fetch(
       `https://api.coingecko.com/api/v3/simple/token_price/solana?contract_addresses=${mintAddress}&vs_currencies=usd`,
