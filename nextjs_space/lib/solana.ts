@@ -86,13 +86,17 @@ export async function getSolanaTokenBalances(address: string) {
 
         return {
           address: mint,
+          contractAddress: mint, // Add for compatibility with EVM tokens
           name: metadata.name || 'Unknown Token',
           symbol: metadata.symbol || 'UNKNOWN',
-          balance: balance.toString(),
+          balance: (balance * Math.pow(10, decimals)).toString(),
+          balanceFormatted: balance.toFixed(6), // Add formatted balance
           decimals,
           logo: metadata.image || null,
-          price: metadata.price || null,
-          value: metadata.price ? (balance * metadata.price).toFixed(2) : null,
+          thumbnail: metadata.image || null, // Add for compatibility
+          price: metadata.price ? metadata.price.toString() : null,
+          usdValue: metadata.price ? (balance * metadata.price).toFixed(2) : null,
+          value: metadata.price ? (balance * metadata.price).toFixed(2) : null, // Keep for backward compatibility
         };
       })
     );
@@ -264,9 +268,13 @@ export async function getSolanaTransactions(address: string, limit: number = 20)
             hash: sig.signature,
             from,
             to,
-            value,
-            timestamp: blockTime || Math.floor(Date.now() / 1000),
-            status,
+            value: value,
+            valueInEth: value, // Add for compatibility with wallet page (represents SOL, not ETH)
+            timestamp: blockTime ? new Date(blockTime * 1000).toISOString() : new Date().toISOString(),
+            blockNumber: '0', // Solana doesn't have block numbers in the same way
+            gas: fee.toString(),
+            gasPrice: '0',
+            status: status.toLowerCase(),
             type,
             fee: (fee / 1e9).toString(),
           };

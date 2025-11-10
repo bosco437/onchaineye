@@ -230,7 +230,8 @@ function WalletPageContent() {
     setTimeout(() => setCopiedHash(null), 2000);
   };
 
-  const truncateAddress = (addr: string) => {
+  const truncateAddress = (addr: string | undefined | null) => {
+    if (!addr || addr.length < 10) return addr || 'N/A';
     return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
   };
 
