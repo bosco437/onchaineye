@@ -258,6 +258,34 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
 }
 
 /**
+ * Check if a contract exists on a specific chain
+ */
+export async function checkContractExists(contractAddress: string, chainId: ChainId = 'ethereum'): Promise<boolean> {
+  try {
+    const provider = getProvider(chainId);
+    const code = await provider.getCode(contractAddress);
+    return code !== '0x';
+  } catch (error) {
+    console.error('Error checking contract existence:', error);
+    return false;
+  }
+}
+
+/**
+ * Find which chains have this contract deployed
+ */
+export async function findContractChains(contractAddress: string): Promise<ChainId[]> {
+  const chains: ChainId[] = ['ethereum', 'base', 'bnb', 'optimism', 'arbitrum'];
+  const results = await Promise.all(
+    chains.map(async (chain) => ({
+      chain,
+      exists: await checkContractExists(contractAddress, chain),
+    }))
+  );
+  return results.filter(r => r.exists).map(r => r.chain);
+}
+
+/**
  * Get token information by contract address on a specific chain
  */
 export async function getTokenInfo(contractAddress: string, chainId: ChainId = 'ethereum'): Promise<TokenInfo> {
@@ -265,6 +293,12 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
     const chainConfig = CHAIN_CONFIGS[chainId];
     const provider = getProvider(chainId);
     
+    // First check if contract exists on this chain
+    const contractExists = await checkContractExists(contractAddress, chainId);
+    if (!contractExists) {
+      throw new Error(`Contract does not exist on ${chainConfig.name}. Try selecting a different chain.`);
+    }
+
     let name = 'Unknown';
     let symbol = 'Unknown';
     let decimals = '18';
@@ -282,64 +316,73 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
       console.log('DexScreener data not available, falling back to contract call');
     }
 
-    // Get token supply from blockchain explorer
-    try {
-      const supplyResponse = await axios.get(chainConfig.apiUrl, {
-        params: {
-          module: 'stats',
-          action: 'tokensupply',
-          contractaddress: contractAddress,
-          apikey: EVM_API_KEY,
-        },
-        timeout: 5000,
-      });
-      totalSupply = supplyResponse.data.result || '0';
-    } catch (error) {
-      console.log('Could not fetch total supply from explorer');
+    // If still unknown, try direct contract call using standard ERC20 ABI
+    if (name === 'Unknown' || symbol === 'Unknown') {
+      const ERC20_ABI = [
+        'function name() view returns (string)',
+        'function symbol() view returns (string)',
+        'function decimals() view returns (uint8)',
+        'function totalSupply() view returns (uint256)',
+      ];
+
+      try {
+        const contract = new ethers.Contract(contractAddress, ERC20_ABI, provider);
+        
+        if (name === 'Unknown') {
+          try {
+            name = await contract.name();
+          } catch (e) {
+            console.log('Could not fetch name from contract');
+          }
+        }
+        
+        if (symbol === 'Unknown') {
+          try {
+            symbol = await contract.symbol();
+          } catch (e) {
+            console.log('Could not fetch symbol from contract');
+          }
+        }
+        
+        try {
+          const dec = await contract.decimals();
+          decimals = dec.toString();
+        } catch (e) {
+          console.log('Could not fetch decimals from contract');
+        }
+
+        try {
+          const supply = await contract.totalSupply();
+          const dec = parseInt(decimals);
+          totalSupply = ethers.formatUnits(supply, dec);
+        } catch (e) {
+          console.log('Could not fetch total supply from contract');
+        }
+      } catch (error) {
+        console.error('Error reading contract directly:', error);
+      }
     }
 
-    // If we still don't have name/symbol, try contract call
-    if (name === 'Unknown' || symbol === 'Unknown') {
+    // Get token supply from blockchain explorer as fallback
+    if (totalSupply === '0') {
       try {
-        const abiResponse = await axios.get(chainConfig.apiUrl, {
+        const supplyResponse = await axios.get(chainConfig.apiUrl, {
           params: {
-            module: 'contract',
-            action: 'getabi',
-            address: contractAddress,
+            module: 'stats',
+            action: 'tokensupply',
+            contractaddress: contractAddress,
             apikey: EVM_API_KEY,
           },
           timeout: 5000,
         });
-
-        if (abiResponse.data.status === '1') {
-          const abi = JSON.parse(abiResponse.data.result);
-          const contract = new ethers.Contract(contractAddress, abi, provider);
-
-          // Try to get token details
-          if (name === 'Unknown') {
-            try {
-              name = await contract.name();
-            } catch (e) {
-              console.log('Could not fetch name from contract');
-            }
-          }
-          
-          if (symbol === 'Unknown') {
-            try {
-              symbol = await contract.symbol();
-            } catch (e) {
-              console.log('Could not fetch symbol from contract');
-            }
-          }
-          
-          try {
-            decimals = (await contract.decimals()).toString();
-          } catch (e) {
-            console.log('Could not fetch decimals from contract');
-          }
+        
+        // Check if response is valid (not an error message)
+        const result = supplyResponse.data.result;
+        if (result && !result.includes('deprecated') && !result.includes('error')) {
+          totalSupply = result;
         }
       } catch (error) {
-        console.error('Error reading contract:', error);
+        console.log('Could not fetch total supply from explorer');
       }
     }
 

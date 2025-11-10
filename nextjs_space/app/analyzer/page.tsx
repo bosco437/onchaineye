@@ -66,6 +66,37 @@ export default function AnalyzerPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [suggestedChains, setSuggestedChains] = useState<string[]>([]);
+  const [searchingChains, setSearchingChains] = useState(false);
+
+  const findContractOnChains = async () => {
+    if (!address.trim()) return;
+    
+    setSearchingChains(true);
+    setSuggestedChains([]);
+    
+    try {
+      const chains: ChainId[] = ['ethereum', 'base', 'bnb', 'optimism', 'arbitrum'];
+      const foundChains: string[] = [];
+      
+      for (const chain of chains) {
+        if (chain === selectedChain) continue; // Skip current chain
+        
+        try {
+          const response = await fetch(`/api/token/info?address=${address}&chain=${chain}`);
+          if (response.ok) {
+            foundChains.push(CHAIN_CONFIGS[chain].name);
+          }
+        } catch {
+          // Skip chains that error
+        }
+      }
+      
+      setSuggestedChains(foundChains);
+    } finally {
+      setSearchingChains(false);
+    }
+  };
 
   const handleSearch = async () => {
     if (!address.trim()) {
@@ -77,6 +108,7 @@ export default function AnalyzerPage() {
     setError('');
     setTokenData(null);
     setAnalytics(null);
+    setSuggestedChains([]);
 
     try {
       // Fetch token info and analytics in parallel
@@ -89,7 +121,14 @@ export default function AnalyzerPage() {
       const analyticsData = await analyticsResponse.json();
 
       if (!infoResponse.ok) {
-        throw new Error(infoData.error || 'Failed to fetch token information');
+        const errorMsg = infoData.error || 'Failed to fetch token information';
+        setError(errorMsg);
+        
+        // If contract doesn't exist, automatically search for it on other chains
+        if (errorMsg.includes('does not exist')) {
+          await findContractOnChains();
+        }
+        throw new Error(errorMsg);
       }
 
       setTokenData(infoData);
@@ -98,7 +137,7 @@ export default function AnalyzerPage() {
         setAnalytics(analyticsData);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch token data');
+      // Error is already set above
       setTokenData(null);
       setAnalytics(null);
     } finally {
@@ -223,8 +262,44 @@ export default function AnalyzerPage() {
               </Button>
               
               {error && (
-                <div className="p-3 bg-destructive/10 border border-destructive rounded-lg">
-                  <p className="text-sm text-destructive">{error}</p>
+                <div className="space-y-3">
+                  <div className="p-3 bg-destructive/10 border border-destructive rounded-lg">
+                    <p className="text-sm text-destructive font-medium">{error}</p>
+                  </div>
+                  
+                  {searchingChains && (
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg">
+                      <p className="text-sm text-blue-700 dark:text-blue-300">
+                        🔍 Searching for this contract on other chains...
+                      </p>
+                    </div>
+                  )}
+                  
+                  {suggestedChains.length > 0 && (
+                    <div className="p-4 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg space-y-2">
+                      <p className="text-sm font-medium text-green-900 dark:text-green-100">
+                        ✓ Contract found on {suggestedChains.length} other chain{suggestedChains.length > 1 ? 's' : ''}:
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {suggestedChains.map((chainName) => (
+                          <Badge key={chainName} variant="secondary" className="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                            {chainName}
+                          </Badge>
+                        ))}
+                      </div>
+                      <p className="text-xs text-green-700 dark:text-green-300 mt-2">
+                        💡 Try selecting one of these chains from the dropdown above and clicking "Analyze Token" again.
+                      </p>
+                    </div>
+                  )}
+                  
+                  {!searchingChains && suggestedChains.length === 0 && error.includes('does not exist') && (
+                    <div className="p-3 bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                      <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                        ⚠️ This contract was not found on any supported chains. Please verify the contract address.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
