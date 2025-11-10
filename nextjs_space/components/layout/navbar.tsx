@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { TransactionAlerts } from '@/components/transaction-alerts'
 import { 
   Eye, 
   User, 
@@ -76,7 +77,9 @@ export function Navbar() {
         {/* User Menu / Auth Buttons */}
         <div className="flex items-center space-x-3">
           {session?.user ? (
-            <DropdownMenu>
+            <>
+              <TransactionAlerts />
+              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
@@ -119,6 +122,7 @@ export function Navbar() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </>
           ) : (
             <div className="hidden md:flex items-center space-x-2">
               <Button variant="ghost" size="sm" asChild>

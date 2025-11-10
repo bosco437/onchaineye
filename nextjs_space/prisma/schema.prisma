@@ -80,19 +80,45 @@ enum UserRole {
 
 // User watchlists for tracking tokens and wallets
 model Watchlist {
-  id          String      @id @default(cuid())
-  userId      String
-  type        WatchType   // TOKEN or WALLET
-  address     String      // Contract address or wallet address
-  chain       Chain
-  name        String?     // Token name or custom wallet name
-  symbol      String?     // Token symbol
-  addedAt     DateTime    @default(now())
+  id              String              @id @default(cuid())
+  userId          String
+  type            WatchType           // TOKEN or WALLET
+  address         String              // Contract address or wallet address
+  chain           Chain
+  name            String?             // Token name or custom wallet name
+  symbol          String?             // Token symbol
+  alertsEnabled   Boolean             @default(true)
+  lastChecked     DateTime?           // Last time we checked for transactions
+  addedAt         DateTime            @default(now())
   
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alerts          TransactionAlert[]
   
   @@unique([userId, address, chain])
   @@map("watchlists")
+}
+
+// Transaction alerts for watchlist items
+model TransactionAlert {
+  id              String      @id @default(cuid())
+  watchlistId     String
+  txHash          String      // Transaction hash
+  chain           Chain
+  fromAddress     String
+  toAddress       String
+  value           String      // Transaction value
+  tokenSymbol     String?     // Token symbol if token transfer
+  tokenAmount     String?     // Token amount if token transfer
+  txType          String      // "SEND", "RECEIVE", "SWAP", "TOKEN_TRANSFER"
+  timestamp       DateTime
+  isRead          Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  
+  watchlist       Watchlist   @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  
+  @@unique([watchlistId, txHash])
+  @@index([watchlistId, isRead])
+  @@map("transaction_alerts")
 }
 
 enum WatchType {

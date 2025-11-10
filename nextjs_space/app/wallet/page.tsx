@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { Wallet, Search, TrendingUp, Activity, ExternalLink, Copy, Check } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import { Wallet, Search, TrendingUp, Activity, ExternalLink, Copy, Check, Star, Trash2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CHAIN_CONFIGS, ChainId } from '@/lib/ethereum';
+import { toast } from 'sonner';
 
 interface WalletData {
   address: string;
@@ -37,7 +39,20 @@ interface Token {
   usdValue?: string;
 }
 
+interface WatchlistItem {
+  id: string;
+  address: string;
+  chain: string;
+  name: string | null;
+  alertsEnabled: boolean;
+  addedAt: string;
+  _count: {
+    alerts: number;
+  };
+}
+
 export default function WalletPage() {
+  const { data: session } = useSession() || {};
   const [address, setAddress] = useState('');
   const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [walletData, setWalletData] = useState<WalletData | null>(null);
@@ -46,6 +61,121 @@ export default function WalletPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
+  const [isInWatchlist, setIsInWatchlist] = useState(false);
+  const [watchlistLoading, setWatchlistLoading] = useState(false);
+
+  // Fetch watchlist on mount
+  useEffect(() => {
+    if (session?.user) {
+      fetchWatchlist();
+    }
+  }, [session]);
+
+  // Check if current wallet is in watchlist
+  useEffect(() => {
+    if (walletData && watchlist.length > 0) {
+      const inList = watchlist.some(
+        item => item.address.toLowerCase() === walletData.address.toLowerCase() && 
+                item.chain === mapChainToEnum(selectedChain)
+      );
+      setIsInWatchlist(inList);
+    } else {
+      setIsInWatchlist(false);
+    }
+  }, [walletData, watchlist, selectedChain]);
+
+  const mapChainToEnum = (chainId: ChainId): string => {
+    const mapping: Record<ChainId, string> = {
+      ethereum: 'ETHEREUM',
+      base: 'BASE',
+      arbitrum: 'ARBITRUM',
+      bnb: 'BSC',
+      optimism: 'ETHEREUM',
+      polygon: 'ETHEREUM',
+    };
+    return mapping[chainId] || 'ETHEREUM';
+  };
+
+  const fetchWatchlist = async () => {
+    try {
+      const response = await fetch('/api/watchlist?type=WALLET');
+      if (response.ok) {
+        const data = await response.json();
+        setWatchlist(data);
+      }
+    } catch (error) {
+      console.error('Error fetching watchlist:', error);
+    }
+  };
+
+  const addToWatchlist = async () => {
+    if (!walletData || !session?.user) {
+      toast.error('Please sign in to add wallets to your watchlist');
+      return;
+    }
+
+    setWatchlistLoading(true);
+    try {
+      const response = await fetch('/api/watchlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: walletData.address,
+          chain: selectedChain,
+          type: 'WALLET',
+          name: `Wallet ${truncateAddress(walletData.address)}`,
+        }),
+      });
+
+      if (response.ok) {
+        toast.success('Wallet added to watchlist! You\'ll receive alerts for new transactions.');
+        await fetchWatchlist();
+      } else {
+        const data = await response.json();
+        toast.error(data.error || 'Failed to add to watchlist');
+      }
+    } catch (error) {
+      toast.error('Failed to add to watchlist');
+    } finally {
+      setWatchlistLoading(false);
+    }
+  };
+
+  const removeFromWatchlist = async (id: string) => {
+    setWatchlistLoading(true);
+    try {
+      const response = await fetch(`/api/watchlist?id=${id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast.success('Wallet removed from watchlist');
+        await fetchWatchlist();
+      } else {
+        toast.error('Failed to remove from watchlist');
+      }
+    } catch (error) {
+      toast.error('Failed to remove from watchlist');
+    } finally {
+      setWatchlistLoading(false);
+    }
+  };
+
+  const loadWatchlistWallet = (item: WatchlistItem) => {
+    setAddress(item.address);
+    const chainMap: Record<string, ChainId> = {
+      ETHEREUM: 'ethereum',
+      BASE: 'base',
+      ARBITRUM: 'arbitrum',
+      BSC: 'bnb',
+    };
+    setSelectedChain(chainMap[item.chain] || 'ethereum');
+    // Trigger search after state updates
+    setTimeout(() => {
+      handleSearch();
+    }, 100);
+  };
 
   const handleSearch = async () => {
     if (!address.trim()) {
@@ -138,6 +268,64 @@ export default function WalletPage() {
           </div>
         </div>
 
+        {/* Watchlist Section */}
+        {session?.user && watchlist.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Star className="h-5 w-5 text-yellow-500" />
+                    My Watchlist
+                  </CardTitle>
+                  <CardDescription>
+                    Quick access to your tracked wallets with real-time transaction alerts
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {watchlist.map((item) => (
+                  <div
+                    key={item.id}
+                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors cursor-pointer"
+                    onClick={() => loadWatchlistWallet(item)}
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <p className="font-semibold mb-1">{item.name || 'Wallet'}</p>
+                        <p className="text-xs font-mono text-muted-foreground">
+                          {truncateAddress(item.address)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFromWatchlist(item.id);
+                        }}
+                        disabled={watchlistLoading}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="outline">{item.chain}</Badge>
+                      {item._count.alerts > 0 && (
+                        <Badge variant="secondary" className="bg-blue-500/10 text-blue-600">
+                          {item._count.alerts} alert{item._count.alerts > 1 ? 's' : ''}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Search Section */}
         <Card className="mb-8">
           <CardHeader>
@@ -184,6 +372,35 @@ export default function WalletPage() {
         {/* Wallet Data Display */}
         {walletData && (
           <>
+            {/* Add to Watchlist Button */}
+            {session?.user && (
+              <div className="mb-6">
+                <Button
+                  onClick={addToWatchlist}
+                  disabled={isInWatchlist || watchlistLoading}
+                  variant={isInWatchlist ? "outline" : "default"}
+                  size="lg"
+                >
+                  {isInWatchlist ? (
+                    <>
+                      <Check className="h-4 w-4 mr-2" />
+                      In Watchlist
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add to Watchlist
+                    </>
+                  )}
+                </Button>
+                {!isInWatchlist && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Get real-time alerts when this wallet makes transactions
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Balance Overview */}
             <div className="grid md:grid-cols-4 gap-6 mb-8">
               <Card className="md:col-span-1">
