@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { TrendingUp, Search, Copy, Check, ExternalLink, Shield, AlertTriangle, Info } from 'lucide-react';
+import { TrendingUp, Search, Copy, Check, ExternalLink, Shield, AlertTriangle, Info, Users, DollarSign, Droplet, BarChart3, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { CHAIN_CONFIGS, ChainId } from '@/lib/ethereum';
 
 interface TokenData {
@@ -18,10 +19,50 @@ interface TokenData {
   totalSupply: string;
 }
 
+interface AnalyticsData {
+  holderDistribution: {
+    totalHolders: number;
+    topHolders: Array<{
+      address: string;
+      balance: string;
+      percentage: string;
+    }>;
+    concentration: {
+      top10: string;
+      top20: string;
+      top50: string;
+    };
+  };
+  riskAnalysis: {
+    contractVerified: boolean;
+    isOpenSource: boolean;
+    hasProxy: boolean;
+    hasMintFunction: boolean;
+    hasPauseFunction: boolean;
+    isHoneypot: boolean;
+    riskLevel: 'low' | 'medium' | 'high';
+    riskFactors: string[];
+  };
+  price: {
+    price: string;
+    priceChange24h: string;
+  };
+  liquidity: {
+    totalLiquidity: string;
+    liquidityPairs: Array<{
+      dex: string;
+      pair: string;
+      liquidity: string;
+      volume24h: string;
+    }>;
+  };
+}
+
 export default function AnalyzerPage() {
   const [address, setAddress] = useState('');
   const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [tokenData, setTokenData] = useState<TokenData | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -34,19 +75,32 @@ export default function AnalyzerPage() {
 
     setLoading(true);
     setError('');
+    setTokenData(null);
+    setAnalytics(null);
 
     try {
-      const response = await fetch(`/api/token/info?address=${address}&chain=${selectedChain}`);
-      const data = await response.json();
+      // Fetch token info and analytics in parallel
+      const [infoResponse, analyticsResponse] = await Promise.all([
+        fetch(`/api/token/info?address=${address}&chain=${selectedChain}`),
+        fetch(`/api/token/analytics?address=${address}&chain=${selectedChain}`),
+      ]);
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch token information');
+      const infoData = await infoResponse.json();
+      const analyticsData = await analyticsResponse.json();
+
+      if (!infoResponse.ok) {
+        throw new Error(infoData.error || 'Failed to fetch token information');
       }
 
-      setTokenData(data);
+      setTokenData(infoData);
+      
+      if (analyticsResponse.ok) {
+        setAnalytics(analyticsData);
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to fetch token data');
       setTokenData(null);
+      setAnalytics(null);
     } finally {
       setLoading(false);
     }
@@ -65,10 +119,38 @@ export default function AnalyzerPage() {
   const formatSupply = (supply: string, decimals: string) => {
     try {
       const divisor = Math.pow(10, parseInt(decimals));
-      const formatted = (parseInt(supply) / divisor).toLocaleString();
+      const formatted = (parseFloat(supply) / divisor).toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+      });
       return formatted;
     } catch {
       return 'N/A';
+    }
+  };
+
+  const getRiskColor = (level: string) => {
+    switch (level) {
+      case 'low':
+        return 'bg-green-500';
+      case 'medium':
+        return 'bg-yellow-500';
+      case 'high':
+        return 'bg-red-500';
+      default:
+        return 'bg-gray-500';
+    }
+  };
+
+  const getRiskIcon = (level: string) => {
+    switch (level) {
+      case 'low':
+        return <CheckCircle className="h-5 w-5" />;
+      case 'medium':
+        return <AlertCircle className="h-5 w-5" />;
+      case 'high':
+        return <XCircle className="h-5 w-5" />;
+      default:
+        return <Info className="h-5 w-5" />;
     }
   };
 
@@ -88,44 +170,62 @@ export default function AnalyzerPage() {
           </div>
         </div>
 
-        {/* Search Section */}
-        <Card className="mb-8">
+        {/* Search Section - ENHANCED WITH LARGER INPUT */}
+        <Card className="mb-8 border-2">
           <CardHeader>
-            <CardTitle>Analyze Token</CardTitle>
-            <CardDescription>
-              Enter a token contract address to view detailed information across multiple chains
+            <CardTitle className="text-xl">Analyze Token</CardTitle>
+            <CardDescription className="text-base">
+              Enter a token contract address to view detailed information including holder distribution, risk analysis, price, and liquidity metrics
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="flex gap-3">
                 <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
-                  <SelectTrigger className="w-[200px]">
+                  <SelectTrigger className="w-[220px] h-14 text-base">
                     <SelectValue placeholder="Select Chain" />
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>
+                      <SelectItem key={key} value={key} className="text-base">
                         {config.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <Input
-                  type="text"
-                  placeholder="0x... (Token contract address)"
+              </div>
+              
+              {/* LARGE CONTRACT ADDRESS INPUT */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Contract Address</label>
+                <Textarea
+                  placeholder="Paste token contract address here (0x...)"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                  className="flex-1"
+                  className="min-h-[100px] text-base font-mono resize-none"
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSearch();
+                    }
+                  }}
                 />
-                <Button onClick={handleSearch} disabled={loading}>
-                  <Search className="h-4 w-4 mr-2" />
-                  {loading ? 'Analyzing...' : 'Analyze'}
-                </Button>
               </div>
+              
+              <Button 
+                onClick={handleSearch} 
+                disabled={loading}
+                className="w-full h-12 text-base"
+                size="lg"
+              >
+                <Search className="h-5 w-5 mr-2" />
+                {loading ? 'Analyzing Token...' : 'Analyze Token'}
+              </Button>
+              
               {error && (
-                <p className="text-sm text-destructive">{error}</p>
+                <div className="p-3 bg-destructive/10 border border-destructive rounded-lg">
+                  <p className="text-sm text-destructive">{error}</p>
+                </div>
               )}
             </div>
           </CardContent>
@@ -195,7 +295,7 @@ export default function AnalyzerPage() {
                           asChild
                         >
                           <a
-                            href={`https://etherscan.io/token/${tokenData.address}`}
+                            href={`${CHAIN_CONFIGS[selectedChain].explorerUrl}/token/${tokenData.address}`}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
@@ -209,7 +309,7 @@ export default function AnalyzerPage() {
                   <div>
                     <p className="text-sm text-muted-foreground mb-2">Network</p>
                     <Badge variant="outline" className="text-sm">
-                      Ethereum Mainnet
+                      {CHAIN_CONFIGS[selectedChain].name}
                     </Badge>
                   </div>
 
@@ -223,81 +323,315 @@ export default function AnalyzerPage() {
               </Card>
             </div>
 
-            {/* Analysis Cards */}
-            <div className="grid md:grid-cols-3 gap-6 mb-8">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Shield className="h-4 w-4 text-green-500" />
-                    Contract Status
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Badge variant="default" className="bg-green-500">
-                    Active
-                  </Badge>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Contract is deployed and operational
-                  </p>
-                </CardContent>
-              </Card>
+            {/* Analytics Section */}
+            {analytics && (
+              <>
+                {/* Risk Analysis */}
+                <Card className="mb-8">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="h-5 w-5" />
+                      Risk Analysis
+                    </CardTitle>
+                    <CardDescription>
+                      Security assessment and risk factors for this token
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-6">
+                      {/* Risk Level Badge */}
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <div className={`${getRiskColor(analytics.riskAnalysis.riskLevel)} text-white p-2 rounded-lg`}>
+                            {getRiskIcon(analytics.riskAnalysis.riskLevel)}
+                          </div>
+                          <div>
+                            <p className="text-sm text-muted-foreground">Risk Level</p>
+                            <p className="text-lg font-semibold capitalize">
+                              {analytics.riskAnalysis.riskLevel} Risk
+                            </p>
+                          </div>
+                        </div>
+                      </div>
 
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Info className="h-4 w-4 text-blue-500" />
-                    Token Type
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Badge variant="outline">
-                    Standard ERC-20
-                  </Badge>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Follows ERC-20 token standard
-                  </p>
-                </CardContent>
-              </Card>
+                      {/* Security Checks */}
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                          {analytics.riskAnalysis.contractVerified ? (
+                            <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
+                          ) : (
+                            <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                          )}
+                          <div>
+                            <p className="font-medium">Contract Verified</p>
+                            <p className="text-sm text-muted-foreground">
+                              {analytics.riskAnalysis.contractVerified ? 'Source code verified' : 'Not verified'}
+                            </p>
+                          </div>
+                        </div>
 
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-primary" />
-                    Data Source
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Badge variant="outline">
-                    Etherscan API
-                  </Badge>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Data verified from Etherscan
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+                        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                          {analytics.riskAnalysis.isOpenSource ? (
+                            <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
+                          ) : (
+                            <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                          )}
+                          <div>
+                            <p className="font-medium">Open Source</p>
+                            <p className="text-sm text-muted-foreground">
+                              {analytics.riskAnalysis.isOpenSource ? 'Code is public' : 'Code not available'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                          {!analytics.riskAnalysis.hasProxy ? (
+                            <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
+                          ) : (
+                            <AlertCircle className="h-5 w-5 text-yellow-500 flex-shrink-0" />
+                          )}
+                          <div>
+                            <p className="font-medium">Proxy Pattern</p>
+                            <p className="text-sm text-muted-foreground">
+                              {analytics.riskAnalysis.hasProxy ? 'Upgradeable contract' : 'Standard contract'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                          {!analytics.riskAnalysis.hasMintFunction ? (
+                            <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
+                          ) : (
+                            <AlertCircle className="h-5 w-5 text-yellow-500 flex-shrink-0" />
+                          )}
+                          <div>
+                            <p className="font-medium">Mint Function</p>
+                            <p className="text-sm text-muted-foreground">
+                              {analytics.riskAnalysis.hasMintFunction ? 'Can mint new tokens' : 'No minting'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Risk Factors */}
+                      {analytics.riskAnalysis.riskFactors.length > 0 && (
+                        <div>
+                          <p className="font-medium mb-2">Risk Factors</p>
+                          <div className="space-y-2">
+                            {analytics.riskAnalysis.riskFactors.map((factor, index) => (
+                              <div key={index} className="flex items-start gap-2 p-2 bg-yellow-50 dark:bg-yellow-950 rounded border border-yellow-200 dark:border-yellow-800">
+                                <AlertTriangle className="h-4 w-4 text-yellow-600 flex-shrink-0 mt-0.5" />
+                                <p className="text-sm">{factor}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Holder Distribution */}
+                <Card className="mb-8">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5" />
+                      Holder Distribution
+                    </CardTitle>
+                    <CardDescription>
+                      Token ownership concentration and top holders
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-6">
+                      {/* Total Holders */}
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Total Holders</p>
+                        <p className="text-2xl font-bold">
+                          {analytics.holderDistribution.totalHolders > 0 
+                            ? analytics.holderDistribution.totalHolders.toLocaleString()
+                            : 'N/A'}
+                        </p>
+                      </div>
+
+                      {/* Concentration Metrics */}
+                      {analytics.holderDistribution.totalHolders > 0 && (
+                        <>
+                          <div className="space-y-3">
+                            <div>
+                              <div className="flex justify-between mb-2">
+                                <span className="text-sm font-medium">Top 10 Holders</span>
+                                <span className="text-sm font-bold">{analytics.holderDistribution.concentration.top10}%</span>
+                              </div>
+                              <Progress value={parseFloat(analytics.holderDistribution.concentration.top10)} className="h-2" />
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between mb-2">
+                                <span className="text-sm font-medium">Top 20 Holders</span>
+                                <span className="text-sm font-bold">{analytics.holderDistribution.concentration.top20}%</span>
+                              </div>
+                              <Progress value={parseFloat(analytics.holderDistribution.concentration.top20)} className="h-2" />
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between mb-2">
+                                <span className="text-sm font-medium">Top 50 Holders</span>
+                                <span className="text-sm font-bold">{analytics.holderDistribution.concentration.top50}%</span>
+                              </div>
+                              <Progress value={parseFloat(analytics.holderDistribution.concentration.top50)} className="h-2" />
+                            </div>
+                          </div>
+
+                          {/* Top Holders Table */}
+                          {analytics.holderDistribution.topHolders.length > 0 && (
+                            <div>
+                              <p className="font-medium mb-3">Top Holders</p>
+                              <div className="border rounded-lg overflow-hidden">
+                                <table className="w-full">
+                                  <thead className="bg-muted">
+                                    <tr>
+                                      <th className="text-left p-3 text-sm font-medium">Rank</th>
+                                      <th className="text-left p-3 text-sm font-medium">Address</th>
+                                      <th className="text-right p-3 text-sm font-medium">Percentage</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {analytics.holderDistribution.topHolders.slice(0, 10).map((holder, index) => (
+                                      <tr key={index} className="border-t">
+                                        <td className="p-3">#{index + 1}</td>
+                                        <td className="p-3">
+                                          <code className="text-sm font-mono">{truncateAddress(holder.address)}</code>
+                                        </td>
+                                        <td className="p-3 text-right font-medium">{holder.percentage}%</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {analytics.holderDistribution.totalHolders === 0 && (
+                        <div className="text-center py-6 text-muted-foreground">
+                          <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                          <p>Holder data not available</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Price and Liquidity */}
+                <div className="grid md:grid-cols-2 gap-6 mb-8">
+                  {/* Price Info */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <DollarSign className="h-5 w-5" />
+                        Price Information
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Current Price</p>
+                          <p className="text-2xl font-bold">
+                            {analytics.price.price !== 'N/A' && analytics.price.price !== '0.00' 
+                              ? `$${analytics.price.price}`
+                              : 'N/A'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">24h Change</p>
+                          <p className={`text-lg font-semibold ${
+                            parseFloat(analytics.price.priceChange24h) > 0 
+                              ? 'text-green-500' 
+                              : parseFloat(analytics.price.priceChange24h) < 0
+                              ? 'text-red-500'
+                              : ''
+                          }`}>
+                            {analytics.price.priceChange24h !== 'N/A' && analytics.price.priceChange24h !== '0.00'
+                              ? `${parseFloat(analytics.price.priceChange24h) > 0 ? '+' : ''}${analytics.price.priceChange24h}%`
+                              : 'N/A'}
+                          </p>
+                        </div>
+                        
+                        {analytics.price.price === '0.00' && (
+                          <div className="p-3 bg-muted rounded-lg">
+                            <p className="text-sm text-muted-foreground">
+                              Price data integration coming soon. Will support real-time pricing from DEXs.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Liquidity Info */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Droplet className="h-5 w-5" />
+                        Liquidity Metrics
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Total Liquidity</p>
+                          <p className="text-2xl font-bold">
+                            {analytics.liquidity.totalLiquidity !== 'N/A' && analytics.liquidity.totalLiquidity !== '0'
+                              ? `$${parseFloat(analytics.liquidity.totalLiquidity).toLocaleString()}`
+                              : 'N/A'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Liquidity Pairs</p>
+                          <p className="text-lg font-semibold">
+                            {analytics.liquidity.liquidityPairs.length > 0
+                              ? `${analytics.liquidity.liquidityPairs.length} pairs`
+                              : 'N/A'}
+                          </p>
+                        </div>
+                        
+                        {analytics.liquidity.totalLiquidity === '0' && (
+                          <div className="p-3 bg-muted rounded-lg">
+                            <p className="text-sm text-muted-foreground">
+                              Liquidity data integration coming soon. Will show DEX pools and trading volumes.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
 
             {/* Quick Actions */}
             <Card>
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Explore this token further</CardDescription>
+                <CardDescription>Explore this token on external platforms</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-3">
                   <Button variant="outline" asChild>
                     <a
-                      href={`https://etherscan.io/token/${tokenData.address}`}
+                      href={`${CHAIN_CONFIGS[selectedChain].explorerUrl}/token/${tokenData.address}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       <ExternalLink className="h-4 w-4 mr-2" />
-                      View on Etherscan
+                      View on Explorer
                     </a>
                   </Button>
                   <Button variant="outline" asChild>
                     <a
-                      href={`https://www.dextools.io/app/ether/pair-explorer/${tokenData.address}`}
+                      href={`https://www.dextools.io/app/${selectedChain}/pair-explorer/${tokenData.address}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -307,7 +641,7 @@ export default function AnalyzerPage() {
                   </Button>
                   <Button variant="outline" asChild>
                     <a
-                      href={`https://dexscreener.com/ethereum/${tokenData.address}`}
+                      href={`https://dexscreener.com/${selectedChain}/${tokenData.address}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -318,36 +652,20 @@ export default function AnalyzerPage() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Info Banner */}
-            <Card className="mt-6 border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
-              <CardContent className="pt-6">
-                <div className="flex gap-3">
-                  <Info className="h-5 w-5 text-blue-500 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-1">
-                      Additional Analysis Coming Soon
-                    </p>
-                    <p className="text-sm text-blue-800 dark:text-blue-200">
-                      We're working on adding more features like holder distribution, risk analysis, 
-                      price tracking, and liquidity metrics. Stay tuned for updates!
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </>
         )}
 
         {/* Empty State */}
         {!tokenData && !loading && (
           <Card>
-            <CardContent className="py-12">
-              <div className="text-center">
-                <TrendingUp className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-xl font-semibold mb-2">No Token Loaded</h3>
+            <CardContent className="py-16">
+              <div className="text-center max-w-md mx-auto">
+                <div className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <BarChart3 className="h-10 w-10 text-primary" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">Ready to Analyze</h3>
                 <p className="text-muted-foreground">
-                  Enter a token contract address above to analyze
+                  Paste a token contract address above to get comprehensive analytics including holder distribution, risk analysis, price data, and liquidity metrics.
                 </p>
               </div>
             </CardContent>
