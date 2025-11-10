@@ -148,41 +148,124 @@ async function getTokenMetadata(mintAddress: string) {
 }
 
 /**
- * Fetch token price from Jupiter API
+ * Fetch token price from multiple sources with fallbacks
  */
 async function getTokenPrice(mintAddress: string): Promise<number | null> {
+  // Try Jupiter API first
   try {
-    const response = await fetch(`https://price.jup.ag/v6/price?ids=${mintAddress}`);
-    const data = await response.json();
-
-    if (data.data && data.data[mintAddress]) {
-      return data.data[mintAddress].price;
+    const response = await fetch(`https://price.jup.ag/v6/price?ids=${mintAddress}`, {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data.data && data.data[mintAddress]) {
+        const price = data.data[mintAddress].price;
+        if (price && price > 0) {
+          console.log(`Token price from Jupiter for ${mintAddress}:`, price);
+          return price;
+        }
+      }
     }
-
-    return null;
   } catch (error) {
-    console.error('Error fetching token price:', error);
-    return null;
+    console.error('Jupiter API error for token price:', error);
   }
+
+  // Try CoinGecko as fallback for popular tokens
+  try {
+    const response = await fetch(
+      `https://api.coingecko.com/api/v3/simple/token_price/solana?contract_addresses=${mintAddress}&vs_currencies=usd`,
+      {
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      }
+    );
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data[mintAddress.toLowerCase()]?.usd) {
+        const price = data[mintAddress.toLowerCase()].usd;
+        console.log(`Token price from CoinGecko for ${mintAddress}:`, price);
+        return price;
+      }
+    }
+  } catch (error) {
+    console.error('CoinGecko API error for token price:', error);
+  }
+
+  console.log(`No price found for token ${mintAddress}`);
+  return null;
 }
 
 /**
- * Fetch SOL price in USD
+ * Fetch SOL price in USD from multiple sources
  */
 export async function getSolPrice(): Promise<number> {
+  // Try Jupiter API first
   try {
-    const response = await fetch('https://price.jup.ag/v6/price?ids=So11111111111111111111111111111111111111112');
-    const data = await response.json();
-
-    if (data.data && data.data[SOL_MINT]) {
-      return data.data[SOL_MINT].price;
+    const response = await fetch('https://price.jup.ag/v6/price?ids=So11111111111111111111111111111111111111112', {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data.data && data.data[SOL_MINT]) {
+        const price = data.data[SOL_MINT].price;
+        if (price && price > 0) {
+          console.log('SOL price from Jupiter:', price);
+          return price;
+        }
+      }
     }
-
-    return 0;
   } catch (error) {
-    console.error('Error fetching SOL price:', error);
-    return 0;
+    console.error('Jupiter API error for SOL price:', error);
   }
+
+  // Try CoinGecko as fallback
+  try {
+    const response = await fetch(
+      'https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd',
+      {
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      }
+    );
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data.solana?.usd) {
+        const price = data.solana.usd;
+        console.log('SOL price from CoinGecko:', price);
+        return price;
+      }
+    }
+  } catch (error) {
+    console.error('CoinGecko API error for SOL price:', error);
+  }
+
+  // Try Binance as last fallback
+  try {
+    const response = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT', {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data.price) {
+        const price = parseFloat(data.price);
+        console.log('SOL price from Binance:', price);
+        return price;
+      }
+    }
+  } catch (error) {
+    console.error('Binance API error for SOL price:', error);
+  }
+
+  console.error('Failed to fetch SOL price from all sources, returning 0');
+  return 0;
 }
 
 /**
