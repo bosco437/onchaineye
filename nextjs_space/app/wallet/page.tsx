@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CHAIN_CONFIGS, ChainId } from '@/lib/ethereum';
 
 interface WalletData {
   address: string;
@@ -33,6 +35,7 @@ interface Token {
 
 export default function WalletPage() {
   const [address, setAddress] = useState('');
+  const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [walletData, setWalletData] = useState<WalletData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [tokens, setTokens] = useState<Token[]>([]);
@@ -51,7 +54,7 @@ export default function WalletPage() {
 
     try {
       // Fetch wallet balance
-      const balanceResponse = await fetch(`/api/wallet/balance?address=${address}`);
+      const balanceResponse = await fetch(`/api/wallet/balance?address=${address}&chain=${selectedChain}`);
       const balanceData = await balanceResponse.json();
 
       if (!balanceResponse.ok) {
@@ -61,7 +64,7 @@ export default function WalletPage() {
       setWalletData(balanceData);
 
       // Fetch transactions
-      const txResponse = await fetch(`/api/wallet/transactions?address=${address}&limit=20`);
+      const txResponse = await fetch(`/api/wallet/transactions?address=${address}&chain=${selectedChain}&limit=20`);
       const txData = await txResponse.json();
 
       if (txResponse.ok) {
@@ -69,7 +72,7 @@ export default function WalletPage() {
       }
 
       // Fetch token balances
-      const tokensResponse = await fetch(`/api/wallet/tokens?address=${address}`);
+      const tokensResponse = await fetch(`/api/wallet/tokens?address=${address}&chain=${selectedChain}`);
       const tokensData = await tokensResponse.json();
 
       if (tokensResponse.ok) {
@@ -110,7 +113,7 @@ export default function WalletPage() {
             </div>
             <div>
               <h1 className="text-3xl font-bold">Wallet Tracker</h1>
-              <p className="text-muted-foreground">Track Ethereum wallets in real-time</p>
+              <p className="text-muted-foreground">Track wallets across Ethereum, Base, BNB Chain, Optimism, and Arbitrum</p>
             </div>
           </div>
         </div>
@@ -120,27 +123,41 @@ export default function WalletPage() {
           <CardHeader>
             <CardTitle>Search Wallet</CardTitle>
             <CardDescription>
-              Enter an Ethereum wallet address to view balance, transactions, and token holdings
+              Enter a wallet address to view balance, transactions, and token holdings across multiple chains
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-3">
-              <Input
-                type="text"
-                placeholder="0x... (Ethereum address)"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                className="flex-1"
-              />
-              <Button onClick={handleSearch} disabled={loading}>
-                <Search className="h-4 w-4 mr-2" />
-                {loading ? 'Searching...' : 'Search'}
-              </Button>
+            <div className="space-y-3">
+              <div className="flex gap-3">
+                <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Select Chain" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
+                      <SelectItem key={key} value={key}>
+                        {config.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="text"
+                  placeholder="0x... (Wallet address)"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                  className="flex-1"
+                />
+                <Button onClick={handleSearch} disabled={loading}>
+                  <Search className="h-4 w-4 mr-2" />
+                  {loading ? 'Searching...' : 'Search'}
+                </Button>
+              </div>
+              {error && (
+                <p className="text-sm text-destructive">{error}</p>
+              )}
             </div>
-            {error && (
-              <p className="text-sm text-destructive mt-2">{error}</p>
-            )}
           </CardContent>
         </Card>
 
@@ -173,12 +190,12 @@ export default function WalletPage() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardDescription>ETH Balance</CardDescription>
+                  <CardDescription>{CHAIN_CONFIGS[selectedChain].nativeCurrency} Balance</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-baseline gap-2">
                     <p className="text-2xl font-bold">{parseFloat(walletData.balanceInEth).toFixed(4)}</p>
-                    <p className="text-muted-foreground">ETH</p>
+                    <p className="text-muted-foreground">{CHAIN_CONFIGS[selectedChain].nativeCurrency}</p>
                   </div>
                 </CardContent>
               </Card>

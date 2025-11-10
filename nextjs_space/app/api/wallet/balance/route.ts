@@ -2,12 +2,13 @@ export const dynamic = 'force-dynamic';
 
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getWalletBalance, getEthPrice, isValidAddress } from '@/lib/ethereum';
+import { getWalletBalance, getNativeTokenPrice, isValidAddress, ChainId } from '@/lib/ethereum';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const address = searchParams.get('address');
+    const chain = (searchParams.get('chain') || 'ethereum') as ChainId;
 
     if (!address) {
       return NextResponse.json(
@@ -18,22 +19,22 @@ export async function GET(request: NextRequest) {
 
     if (!isValidAddress(address)) {
       return NextResponse.json(
-        { error: 'Invalid Ethereum address' },
+        { error: 'Invalid address' },
         { status: 400 }
       );
     }
 
-    const [balance, ethPrice] = await Promise.all([
-      getWalletBalance(address),
-      getEthPrice(),
+    const [balance, tokenPrice] = await Promise.all([
+      getWalletBalance(address, chain),
+      getNativeTokenPrice(chain),
     ]);
 
-    const usdValue = (parseFloat(balance.balanceInEth) * ethPrice).toFixed(2);
+    const usdValue = (parseFloat(balance.balanceInEth) * tokenPrice).toFixed(2);
 
     return NextResponse.json({
       ...balance,
       usdValue,
-      ethPrice,
+      tokenPrice,
     });
   } catch (error: any) {
     console.error('Error in balance API:', error);

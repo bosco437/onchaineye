@@ -2,12 +2,13 @@ export const dynamic = 'force-dynamic';
 
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getWalletTransactions, isValidAddress } from '@/lib/ethereum';
+import { getWalletTransactions, isValidAddress, ChainId } from '@/lib/ethereum';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const address = searchParams.get('address');
+    const chain = (searchParams.get('chain') || 'ethereum') as ChainId;
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '10');
 
@@ -20,15 +21,16 @@ export async function GET(request: NextRequest) {
 
     if (!isValidAddress(address)) {
       return NextResponse.json(
-        { error: 'Invalid Ethereum address' },
+        { error: 'Invalid address' },
         { status: 400 }
       );
     }
 
-    const transactions = await getWalletTransactions(address, page, limit);
+    const transactions = await getWalletTransactions(address, chain, page, limit);
 
     return NextResponse.json({
       address,
+      chain,
       transactions,
       page,
       limit,

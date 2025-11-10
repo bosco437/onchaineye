@@ -2,12 +2,13 @@ export const dynamic = 'force-dynamic';
 
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getTokenBalances, isValidAddress } from '@/lib/ethereum';
+import { getTokenBalances, isValidAddress, ChainId } from '@/lib/ethereum';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const address = searchParams.get('address');
+    const chain = (searchParams.get('chain') || 'ethereum') as ChainId;
 
     if (!address) {
       return NextResponse.json(
@@ -18,15 +19,16 @@ export async function GET(request: NextRequest) {
 
     if (!isValidAddress(address)) {
       return NextResponse.json(
-        { error: 'Invalid Ethereum address' },
+        { error: 'Invalid address' },
         { status: 400 }
       );
     }
 
-    const tokens = await getTokenBalances(address);
+    const tokens = await getTokenBalances(address, chain);
 
     return NextResponse.json({
       address,
+      chain,
       tokens,
       count: tokens.length,
     });

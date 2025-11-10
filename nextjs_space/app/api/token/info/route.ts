@@ -2,12 +2,13 @@ export const dynamic = 'force-dynamic';
 
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getTokenInfo, isValidAddress } from '@/lib/ethereum';
+import { getTokenInfo, isValidAddress, ChainId } from '@/lib/ethereum';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const address = searchParams.get('address');
+    const chain = (searchParams.get('chain') || 'ethereum') as ChainId;
 
     if (!address) {
       return NextResponse.json(
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const tokenInfo = await getTokenInfo(address);
+    const tokenInfo = await getTokenInfo(address, chain);
 
     return NextResponse.json(tokenInfo);
   } catch (error: any) {

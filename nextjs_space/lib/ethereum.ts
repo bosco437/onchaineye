@@ -2,17 +2,74 @@
 import axios from 'axios';
 import { ethers } from 'ethers';
 
-const ETHERSCAN_API_KEY = process.env.EVM_API_KEY;
-const ETHERSCAN_API_URL = 'https://api.etherscan.io/api';
+const EVM_API_KEY = process.env.EVM_API_KEY;
 
-// Initialize provider
-const provider = new ethers.JsonRpcProvider('https://eth.llamarpc.com');
+// Chain configurations
+export type ChainId = 'ethereum' | 'base' | 'bnb' | 'optimism' | 'arbitrum';
+
+interface ChainConfig {
+  id: ChainId;
+  name: string;
+  apiUrl: string;
+  rpcUrl: string;
+  nativeCurrency: string;
+  explorerUrl: string;
+}
+
+export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
+  ethereum: {
+    id: 'ethereum',
+    name: 'Ethereum',
+    apiUrl: 'https://api.etherscan.io/api',
+    rpcUrl: 'https://eth.llamarpc.com',
+    nativeCurrency: 'ETH',
+    explorerUrl: 'https://etherscan.io',
+  },
+  base: {
+    id: 'base',
+    name: 'Base',
+    apiUrl: 'https://api.basescan.org/api',
+    rpcUrl: 'https://mainnet.base.org',
+    nativeCurrency: 'ETH',
+    explorerUrl: 'https://basescan.org',
+  },
+  bnb: {
+    id: 'bnb',
+    name: 'BNB Smart Chain',
+    apiUrl: 'https://api.bscscan.com/api',
+    rpcUrl: 'https://bsc-dataseed.binance.org',
+    nativeCurrency: 'BNB',
+    explorerUrl: 'https://bscscan.com',
+  },
+  optimism: {
+    id: 'optimism',
+    name: 'Optimism',
+    apiUrl: 'https://api-optimistic.etherscan.io/api',
+    rpcUrl: 'https://mainnet.optimism.io',
+    nativeCurrency: 'ETH',
+    explorerUrl: 'https://optimistic.etherscan.io',
+  },
+  arbitrum: {
+    id: 'arbitrum',
+    name: 'Arbitrum One',
+    apiUrl: 'https://api.arbiscan.io/api',
+    rpcUrl: 'https://arb1.arbitrum.io/rpc',
+    nativeCurrency: 'ETH',
+    explorerUrl: 'https://arbiscan.io',
+  },
+};
+
+// Get provider for a specific chain
+function getProvider(chainId: ChainId = 'ethereum'): ethers.JsonRpcProvider {
+  return new ethers.JsonRpcProvider(CHAIN_CONFIGS[chainId].rpcUrl);
+}
 
 export interface WalletBalance {
   address: string;
   balance: string;
   balanceInEth: string;
   usdValue?: string;
+  chain: ChainId;
 }
 
 export interface Transaction {
@@ -45,17 +102,18 @@ export interface TokenHolder {
 }
 
 /**
- * Get ETH balance for a wallet address
+ * Get balance for a wallet address on a specific chain
  */
-export async function getWalletBalance(address: string): Promise<WalletBalance> {
+export async function getWalletBalance(address: string, chainId: ChainId = 'ethereum'): Promise<WalletBalance> {
   try {
-    const response = await axios.get(ETHERSCAN_API_URL, {
+    const chainConfig = CHAIN_CONFIGS[chainId];
+    const response = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
         action: 'balance',
         address: address,
         tag: 'latest',
-        apikey: ETHERSCAN_API_KEY,
+        apikey: EVM_API_KEY,
       },
     });
 
@@ -67,6 +125,7 @@ export async function getWalletBalance(address: string): Promise<WalletBalance> 
         address,
         balance: balanceWei,
         balanceInEth: balanceEth,
+        chain: chainId,
       };
     } else {
       throw new Error(response.data.message || 'Failed to fetch balance');
@@ -78,15 +137,17 @@ export async function getWalletBalance(address: string): Promise<WalletBalance> 
 }
 
 /**
- * Get transaction history for a wallet address
+ * Get transaction history for a wallet address on a specific chain
  */
 export async function getWalletTransactions(
   address: string,
+  chainId: ChainId = 'ethereum',
   page: number = 1,
   offset: number = 10
 ): Promise<Transaction[]> {
   try {
-    const response = await axios.get(ETHERSCAN_API_URL, {
+    const chainConfig = CHAIN_CONFIGS[chainId];
+    const response = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
         action: 'txlist',
@@ -96,7 +157,7 @@ export async function getWalletTransactions(
         page: page,
         offset: offset,
         sort: 'desc',
-        apikey: ETHERSCAN_API_KEY,
+        apikey: EVM_API_KEY,
       },
     });
 
@@ -123,11 +184,12 @@ export async function getWalletTransactions(
 }
 
 /**
- * Get ERC20 token balances for a wallet address
+ * Get ERC20 token balances for a wallet address on a specific chain
  */
-export async function getTokenBalances(address: string): Promise<any[]> {
+export async function getTokenBalances(address: string, chainId: ChainId = 'ethereum'): Promise<any[]> {
   try {
-    const response = await axios.get(ETHERSCAN_API_URL, {
+    const chainConfig = CHAIN_CONFIGS[chainId];
+    const response = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
         action: 'tokentx',
@@ -135,7 +197,7 @@ export async function getTokenBalances(address: string): Promise<any[]> {
         page: 1,
         offset: 100,
         sort: 'desc',
-        apikey: ETHERSCAN_API_KEY,
+        apikey: EVM_API_KEY,
       },
     });
 
@@ -165,27 +227,30 @@ export async function getTokenBalances(address: string): Promise<any[]> {
 }
 
 /**
- * Get token information by contract address
+ * Get token information by contract address on a specific chain
  */
-export async function getTokenInfo(contractAddress: string): Promise<TokenInfo> {
+export async function getTokenInfo(contractAddress: string, chainId: ChainId = 'ethereum'): Promise<TokenInfo> {
   try {
+    const chainConfig = CHAIN_CONFIGS[chainId];
+    const provider = getProvider(chainId);
+    
     // Get token supply
-    const supplyResponse = await axios.get(ETHERSCAN_API_URL, {
+    const supplyResponse = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'stats',
         action: 'tokensupply',
         contractaddress: contractAddress,
-        apikey: ETHERSCAN_API_KEY,
+        apikey: EVM_API_KEY,
       },
     });
 
     // Get contract ABI to read token details
-    const abiResponse = await axios.get(ETHERSCAN_API_URL, {
+    const abiResponse = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'contract',
         action: 'getabi',
         address: contractAddress,
-        apikey: ETHERSCAN_API_KEY,
+        apikey: EVM_API_KEY,
       },
     });
 
@@ -235,9 +300,9 @@ export async function getTokenInfo(contractAddress: string): Promise<TokenInfo> 
 }
 
 /**
- * Get top token holders
+ * Get top token holders (limited functionality)
  */
-export async function getTokenHolders(contractAddress: string): Promise<TokenHolder[]> {
+export async function getTokenHolders(contractAddress: string, chainId: ChainId = 'ethereum'): Promise<TokenHolder[]> {
   try {
     // Note: Etherscan doesn't provide a direct API for top holders
     // This would typically require a paid plan or alternative data source
@@ -264,24 +329,50 @@ export function isValidAddress(address: string): boolean {
 }
 
 /**
- * Get ETH price in USD
+ * Get native token price in USD for a specific chain
  */
-export async function getEthPrice(): Promise<number> {
+export async function getNativeTokenPrice(chainId: ChainId = 'ethereum'): Promise<number> {
   try {
-    const response = await axios.get(ETHERSCAN_API_URL, {
-      params: {
-        module: 'stats',
-        action: 'ethprice',
-        apikey: ETHERSCAN_API_KEY,
-      },
-    });
+    const chainConfig = CHAIN_CONFIGS[chainId];
+    
+    // For Ethereum, Optimism, Arbitrum, and Base (all use ETH)
+    if (['ethereum', 'optimism', 'arbitrum', 'base'].includes(chainId)) {
+      const response = await axios.get(chainConfig.apiUrl, {
+        params: {
+          module: 'stats',
+          action: 'ethprice',
+          apikey: EVM_API_KEY,
+        },
+      });
 
-    if (response.data.status === '1') {
-      return parseFloat(response.data.result.ethusd);
+      if (response.data.status === '1') {
+        return parseFloat(response.data.result.ethusd);
+      }
     }
+    
+    // For BNB Smart Chain
+    if (chainId === 'bnb') {
+      const response = await axios.get(chainConfig.apiUrl, {
+        params: {
+          module: 'stats',
+          action: 'bnbprice',
+          apikey: EVM_API_KEY,
+        },
+      });
+
+      if (response.data.status === '1') {
+        return parseFloat(response.data.result.ethusd);
+      }
+    }
+    
     return 0;
   } catch (error) {
-    console.error('Error fetching ETH price:', error);
+    console.error('Error fetching native token price:', error);
     return 0;
   }
+}
+
+// Backward compatibility
+export async function getEthPrice(): Promise<number> {
+  return getNativeTokenPrice('ethereum');
 }

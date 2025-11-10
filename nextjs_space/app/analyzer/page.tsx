@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CHAIN_CONFIGS, ChainId } from '@/lib/ethereum';
 
 interface TokenData {
   address: string;
@@ -18,6 +20,7 @@ interface TokenData {
 
 export default function AnalyzerPage() {
   const [address, setAddress] = useState('');
+  const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [tokenData, setTokenData] = useState<TokenData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +36,7 @@ export default function AnalyzerPage() {
     setError('');
 
     try {
-      const response = await fetch(`/api/token/info?address=${address}`);
+      const response = await fetch(`/api/token/info?address=${address}&chain=${selectedChain}`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -80,7 +83,7 @@ export default function AnalyzerPage() {
             </div>
             <div>
               <h1 className="text-3xl font-bold">Token Analyzer</h1>
-              <p className="text-muted-foreground">Analyze ERC-20 tokens on Ethereum</p>
+              <p className="text-muted-foreground">Analyze tokens across Ethereum, Base, BNB Chain, Optimism, and Arbitrum</p>
             </div>
           </div>
         </div>
@@ -90,27 +93,41 @@ export default function AnalyzerPage() {
           <CardHeader>
             <CardTitle>Analyze Token</CardTitle>
             <CardDescription>
-              Enter an ERC-20 token contract address to view detailed information
+              Enter a token contract address to view detailed information across multiple chains
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-3">
-              <Input
-                type="text"
-                placeholder="0x... (Token contract address)"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                className="flex-1"
-              />
-              <Button onClick={handleSearch} disabled={loading}>
-                <Search className="h-4 w-4 mr-2" />
-                {loading ? 'Analyzing...' : 'Analyze'}
-              </Button>
+            <div className="space-y-3">
+              <div className="flex gap-3">
+                <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Select Chain" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
+                      <SelectItem key={key} value={key}>
+                        {config.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="text"
+                  placeholder="0x... (Token contract address)"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                  className="flex-1"
+                />
+                <Button onClick={handleSearch} disabled={loading}>
+                  <Search className="h-4 w-4 mr-2" />
+                  {loading ? 'Analyzing...' : 'Analyze'}
+                </Button>
+              </div>
+              {error && (
+                <p className="text-sm text-destructive">{error}</p>
+              )}
             </div>
-            {error && (
-              <p className="text-sm text-destructive mt-2">{error}</p>
-            )}
           </CardContent>
         </Card>
 
