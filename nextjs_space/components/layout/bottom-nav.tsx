@@ -39,9 +39,21 @@ export function BottomNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-t shadow-lg">
-      <div className="container mx-auto max-w-7xl">
-        <div className="flex items-center justify-around h-20 px-2">
+    <nav 
+      className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t shadow-lg"
+      style={{
+        position: 'fixed',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        WebkitBackfaceVisibility: 'hidden',
+        backfaceVisibility: 'hidden',
+        transform: 'translateZ(0)',
+        willChange: 'transform'
+      }}
+    >
+      <div className="w-full">
+        <div className="flex items-center justify-around h-20 px-2 safe-area-inset-bottom">
           {navigation.map((item) => {
             const isActive = pathname === item.href
             const Icon = item.icon
