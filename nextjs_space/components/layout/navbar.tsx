@@ -24,7 +24,8 @@ import {
   X,
   Wallet,
   Calendar,
-  TrendingUp
+  TrendingUp,
+  Sparkles
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -32,6 +33,7 @@ const navigation = [
   { name: 'Analyzer', href: '/analyzer', icon: TrendingUp },
   { name: 'Wallet', href: '/wallet', icon: Wallet },
   { name: 'Audit', href: '/audit', icon: Shield },
+  { name: 'Bubble Maps', href: '/bubble-maps', icon: Sparkles },
   { name: 'Calendar', href: '/calendar', icon: Calendar },
 ]
 
