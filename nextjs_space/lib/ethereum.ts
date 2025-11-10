@@ -5,7 +5,7 @@ import { ethers } from 'ethers';
 const EVM_API_KEY = process.env.EVM_API_KEY;
 
 // Chain configurations
-export type ChainId = 'ethereum' | 'base' | 'bnb' | 'optimism' | 'arbitrum';
+export type ChainId = 'ethereum' | 'base' | 'bnb' | 'optimism' | 'arbitrum' | 'polygon';
 
 interface ChainConfig {
   id: ChainId;
@@ -56,6 +56,14 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://arb1.arbitrum.io/rpc',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://arbiscan.io',
+  },
+  polygon: {
+    id: 'polygon',
+    name: 'Polygon',
+    apiUrl: 'https://api.polygonscan.com/v2/api?chainid=137',
+    rpcUrl: 'https://polygon-rpc.com',
+    nativeCurrency: 'MATIC',
+    explorerUrl: 'https://polygonscan.com',
   },
 };
 
@@ -623,6 +631,7 @@ const DEXSCREENER_CHAIN_MAP: Record<ChainId, string> = {
   bnb: 'bsc',
   optimism: 'optimism',
   arbitrum: 'arbitrum',
+  polygon: 'polygon',
 };
 
 /**

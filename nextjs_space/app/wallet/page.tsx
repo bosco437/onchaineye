@@ -133,7 +133,7 @@ export default function WalletPage() {
             </div>
             <div>
               <h1 className="text-3xl font-bold">Wallet Tracker</h1>
-              <p className="text-muted-foreground">Track wallets across Ethereum, Base, BNB Chain, Optimism, and Arbitrum</p>
+              <p className="text-muted-foreground">Track wallets across Ethereum, Base, BNB Chain, Optimism, Arbitrum, and Polygon</p>
             </div>
           </div>
         </div>

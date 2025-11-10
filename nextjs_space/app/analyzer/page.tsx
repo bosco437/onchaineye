@@ -76,7 +76,7 @@ export default function AnalyzerPage() {
     setSuggestedChains([]);
     
     try {
-      const chains: ChainId[] = ['ethereum', 'base', 'bnb', 'optimism', 'arbitrum'];
+      const chains: ChainId[] = ['ethereum', 'base', 'bnb', 'optimism', 'arbitrum', 'polygon'];
       const foundChains: string[] = [];
       
       for (const chain of chains) {
@@ -204,7 +204,7 @@ export default function AnalyzerPage() {
             </div>
             <div>
               <h1 className="text-3xl font-bold">Token Analyzer</h1>
-              <p className="text-muted-foreground">Analyze tokens across Ethereum, Base, BNB Chain, Optimism, and Arbitrum</p>
+              <p className="text-muted-foreground">Analyze tokens across Ethereum, Base, BNB Chain, Optimism, Arbitrum, and Polygon</p>
             </div>
           </div>
         </div>
