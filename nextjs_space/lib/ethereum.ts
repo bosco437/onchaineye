@@ -265,52 +265,78 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
     const chainConfig = CHAIN_CONFIGS[chainId];
     const provider = getProvider(chainId);
     
-    // Get token supply
-    const supplyResponse = await axios.get(chainConfig.apiUrl, {
-      params: {
-        module: 'stats',
-        action: 'tokensupply',
-        contractaddress: contractAddress,
-        apikey: EVM_API_KEY,
-      },
-    });
-
-    // Get contract ABI to read token details
-    const abiResponse = await axios.get(chainConfig.apiUrl, {
-      params: {
-        module: 'contract',
-        action: 'getabi',
-        address: contractAddress,
-        apikey: EVM_API_KEY,
-      },
-    });
-
     let name = 'Unknown';
     let symbol = 'Unknown';
     let decimals = '18';
+    let totalSupply = '0';
 
-    if (abiResponse.data.status === '1') {
+    // Try to get data from DexScreener first (faster and more reliable)
+    try {
+      const pairs = await getDexScreenerData(contractAddress, chainId);
+      if (pairs.length > 0) {
+        const mainPair = pairs[0];
+        name = mainPair.baseToken?.name || name;
+        symbol = mainPair.baseToken?.symbol || symbol;
+      }
+    } catch (error) {
+      console.log('DexScreener data not available, falling back to contract call');
+    }
+
+    // Get token supply from blockchain explorer
+    try {
+      const supplyResponse = await axios.get(chainConfig.apiUrl, {
+        params: {
+          module: 'stats',
+          action: 'tokensupply',
+          contractaddress: contractAddress,
+          apikey: EVM_API_KEY,
+        },
+        timeout: 5000,
+      });
+      totalSupply = supplyResponse.data.result || '0';
+    } catch (error) {
+      console.log('Could not fetch total supply from explorer');
+    }
+
+    // If we still don't have name/symbol, try contract call
+    if (name === 'Unknown' || symbol === 'Unknown') {
       try {
-        const abi = JSON.parse(abiResponse.data.result);
-        const contract = new ethers.Contract(contractAddress, abi, provider);
+        const abiResponse = await axios.get(chainConfig.apiUrl, {
+          params: {
+            module: 'contract',
+            action: 'getabi',
+            address: contractAddress,
+            apikey: EVM_API_KEY,
+          },
+          timeout: 5000,
+        });
 
-        // Try to get token details
-        try {
-          name = await contract.name();
-        } catch (e) {
-          console.log('Could not fetch name');
-        }
-        
-        try {
-          symbol = await contract.symbol();
-        } catch (e) {
-          console.log('Could not fetch symbol');
-        }
-        
-        try {
-          decimals = (await contract.decimals()).toString();
-        } catch (e) {
-          console.log('Could not fetch decimals');
+        if (abiResponse.data.status === '1') {
+          const abi = JSON.parse(abiResponse.data.result);
+          const contract = new ethers.Contract(contractAddress, abi, provider);
+
+          // Try to get token details
+          if (name === 'Unknown') {
+            try {
+              name = await contract.name();
+            } catch (e) {
+              console.log('Could not fetch name from contract');
+            }
+          }
+          
+          if (symbol === 'Unknown') {
+            try {
+              symbol = await contract.symbol();
+            } catch (e) {
+              console.log('Could not fetch symbol from contract');
+            }
+          }
+          
+          try {
+            decimals = (await contract.decimals()).toString();
+          } catch (e) {
+            console.log('Could not fetch decimals from contract');
+          }
         }
       } catch (error) {
         console.error('Error reading contract:', error);
@@ -322,7 +348,7 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
       name,
       symbol,
       decimals,
-      totalSupply: supplyResponse.data.result || '0',
+      totalSupply,
     };
   } catch (error) {
     console.error('Error fetching token info:', error);
@@ -493,21 +519,76 @@ export async function performRiskAnalysis(
 }
 
 /**
- * Get token price from DEX (simplified - would use real DEX APIs in production)
+ * Map chain IDs to DexScreener chain identifiers
+ */
+const DEXSCREENER_CHAIN_MAP: Record<ChainId, string> = {
+  ethereum: 'ethereum',
+  base: 'base',
+  bnb: 'bsc',
+  optimism: 'optimism',
+  arbitrum: 'arbitrum',
+};
+
+/**
+ * Get token data from DexScreener
+ */
+async function getDexScreenerData(contractAddress: string, chainId: ChainId) {
+  try {
+    const dexChainId = DEXSCREENER_CHAIN_MAP[chainId];
+    const response = await axios.get(
+      `https://api.dexscreener.com/latest/dex/tokens/${contractAddress}`,
+      {
+        timeout: 10000,
+      }
+    );
+
+    if (response.data?.pairs && response.data.pairs.length > 0) {
+      // Find pairs for the correct chain
+      const chainPairs = response.data.pairs.filter(
+        (pair: any) => pair.chainId?.toLowerCase() === dexChainId.toLowerCase()
+      );
+
+      // If no chain-specific pairs found, use all pairs
+      return chainPairs.length > 0 ? chainPairs : response.data.pairs;
+    }
+
+    return [];
+  } catch (error) {
+    console.error('Error fetching DexScreener data:', error);
+    return [];
+  }
+}
+
+/**
+ * Get token price from DEX using DexScreener API
  */
 export async function getTokenPrice(
   contractAddress: string,
   chainId: ChainId = 'ethereum'
 ): Promise<{ price: string; priceChange24h: string }> {
   try {
-    // In production, integrate with DEX APIs like:
-    // - DexScreener API
-    // - CoinGecko API
-    // - DEXTools API
-    // For now, return mock data structure
+    const pairs = await getDexScreenerData(contractAddress, chainId);
+
+    if (pairs.length === 0) {
+      return {
+        price: 'N/A',
+        priceChange24h: 'N/A',
+      };
+    }
+
+    // Get the pair with highest liquidity
+    const mainPair = pairs.reduce((best: any, current: any) => {
+      const bestLiq = parseFloat(best.liquidity?.usd || '0');
+      const currentLiq = parseFloat(current.liquidity?.usd || '0');
+      return currentLiq > bestLiq ? current : best;
+    }, pairs[0]);
+
+    const price = mainPair.priceUsd || '0';
+    const priceChange24h = mainPair.priceChange?.h24 || '0';
+
     return {
-      price: '0.00',
-      priceChange24h: '0.00',
+      price: parseFloat(price).toFixed(6),
+      priceChange24h: parseFloat(priceChange24h).toFixed(2),
     };
   } catch (error) {
     console.error('Error fetching token price:', error);
@@ -519,18 +600,48 @@ export async function getTokenPrice(
 }
 
 /**
- * Get liquidity metrics for a token
+ * Get liquidity metrics for a token from DexScreener
  */
 export async function getLiquidityMetrics(
   contractAddress: string,
   chainId: ChainId = 'ethereum'
 ): Promise<LiquidityMetrics> {
   try {
-    // In production, integrate with DEX APIs to get real liquidity data
-    // For now, return structure that can be populated later
+    const pairs = await getDexScreenerData(contractAddress, chainId);
+
+    if (pairs.length === 0) {
+      return {
+        totalLiquidity: 'N/A',
+        liquidityPairs: [],
+      };
+    }
+
+    let totalLiquidity = 0;
+    const liquidityPairs = pairs
+      .map((pair: any) => {
+        const liquidity = parseFloat(pair.liquidity?.usd || '0');
+        totalLiquidity += liquidity;
+
+        return {
+          dex: pair.dexId || 'Unknown',
+          pair: `${pair.baseToken?.symbol || 'TOKEN'}/${pair.quoteToken?.symbol || 'USD'}`,
+          liquidity: liquidity > 0 ? `$${liquidity.toLocaleString()}` : 'N/A',
+          volume24h: pair.volume?.h24 
+            ? `$${parseFloat(pair.volume.h24).toLocaleString()}` 
+            : 'N/A',
+        };
+      })
+      .filter((pair: any) => parseFloat(pair.liquidity.replace(/[$,]/g, '')) > 0)
+      .sort((a: any, b: any) => {
+        const aLiq = parseFloat(a.liquidity.replace(/[$,]/g, ''));
+        const bLiq = parseFloat(b.liquidity.replace(/[$,]/g, ''));
+        return bLiq - aLiq;
+      })
+      .slice(0, 5); // Top 5 pairs by liquidity
+
     return {
-      totalLiquidity: '0',
-      liquidityPairs: [],
+      totalLiquidity: totalLiquidity > 0 ? `$${totalLiquidity.toLocaleString()}` : 'N/A',
+      liquidityPairs,
     };
   } catch (error) {
     console.error('Error fetching liquidity metrics:', error);
