@@ -3,6 +3,8 @@ import axios from 'axios';
 import { ethers } from 'ethers';
 
 const EVM_API_KEY = process.env.EVM_API_KEY;
+const MORALIS_API_KEY = process.env.MORALIS_API_KEY;
+const MORALIS_BASE_URL = 'https://deep-index.moralis.io/api/v2.2';
 
 // Chain configurations
 export type ChainId = 'ethereum' | 'base' | 'bnb' | 'optimism' | 'arbitrum' | 'polygon';
@@ -14,6 +16,7 @@ interface ChainConfig {
   rpcUrl: string;
   nativeCurrency: string;
   explorerUrl: string;
+  moralisChainId: string; // Moralis chain identifier
 }
 
 export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
@@ -24,6 +27,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://eth.llamarpc.com',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://etherscan.io',
+    moralisChainId: '0x1',
   },
   base: {
     id: 'base',
@@ -32,6 +36,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://mainnet.base.org',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://basescan.org',
+    moralisChainId: '0x2105',
   },
   bnb: {
     id: 'bnb',
@@ -40,6 +45,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://bsc-dataseed.binance.org',
     nativeCurrency: 'BNB',
     explorerUrl: 'https://bscscan.com',
+    moralisChainId: '0x38',
   },
   optimism: {
     id: 'optimism',
@@ -48,6 +54,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://mainnet.optimism.io',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://optimistic.etherscan.io',
+    moralisChainId: '0xa',
   },
   arbitrum: {
     id: 'arbitrum',
@@ -56,6 +63,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://arb1.arbitrum.io/rpc',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://arbiscan.io',
+    moralisChainId: '0xa4b1',
   },
   polygon: {
     id: 'polygon',
@@ -64,6 +72,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     rpcUrl: 'https://polygon-rpc.com',
     nativeCurrency: 'MATIC',
     explorerUrl: 'https://polygonscan.com',
+    moralisChainId: '0x89',
   },
 };
 
@@ -141,11 +150,41 @@ export interface LiquidityMetrics {
 }
 
 /**
- * Get balance for a wallet address on a specific chain
+ * Get balance for a wallet address on a specific chain using Moralis API
  */
 export async function getWalletBalance(address: string, chainId: ChainId = 'ethereum'): Promise<WalletBalance> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
+    
+    // Try Moralis API first
+    if (MORALIS_API_KEY) {
+      try {
+        const response = await axios.get(`${MORALIS_BASE_URL}/${address}/balance`, {
+          headers: {
+            'X-API-Key': MORALIS_API_KEY,
+          },
+          params: {
+            chain: chainConfig.moralisChainId,
+          },
+        });
+
+        if (response.data && response.data.balance) {
+          const balanceWei = response.data.balance;
+          const balanceEth = ethers.formatEther(balanceWei);
+
+          return {
+            address,
+            balance: balanceWei,
+            balanceInEth: balanceEth,
+            chain: chainId,
+          };
+        }
+      } catch (moralisError) {
+        console.log('Moralis API error, falling back to Etherscan:', moralisError);
+      }
+    }
+
+    // Fallback to Etherscan API
     const response = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
@@ -167,7 +206,6 @@ export async function getWalletBalance(address: string, chainId: ChainId = 'ethe
         chain: chainId,
       };
     } else {
-      // Include the result message which contains detailed error info
       const errorMsg = response.data.result || response.data.message || 'Failed to fetch balance';
       throw new Error(errorMsg);
     }
@@ -178,7 +216,7 @@ export async function getWalletBalance(address: string, chainId: ChainId = 'ethe
 }
 
 /**
- * Get transaction history for a wallet address on a specific chain
+ * Get transaction history for a wallet address on a specific chain using Moralis API
  */
 export async function getWalletTransactions(
   address: string,
@@ -188,6 +226,40 @@ export async function getWalletTransactions(
 ): Promise<Transaction[]> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
+    
+    // Try Moralis API first
+    if (MORALIS_API_KEY) {
+      try {
+        const response = await axios.get(`${MORALIS_BASE_URL}/${address}`, {
+          headers: {
+            'X-API-Key': MORALIS_API_KEY,
+          },
+          params: {
+            chain: chainConfig.moralisChainId,
+            limit: offset,
+          },
+        });
+
+        if (response.data && response.data.result) {
+          return response.data.result.map((tx: any) => ({
+            hash: tx.hash,
+            from: tx.from_address,
+            to: tx.to_address || '',
+            value: tx.value,
+            valueInEth: ethers.formatEther(tx.value),
+            timestamp: tx.block_timestamp,
+            blockNumber: tx.block_number.toString(),
+            gas: tx.gas.toString(),
+            gasPrice: tx.gas_price,
+            status: tx.receipt_status === '1' ? 'success' : 'failed',
+          }));
+        }
+      } catch (moralisError) {
+        console.log('Moralis API error, falling back to Etherscan:', moralisError);
+      }
+    }
+
+    // Fallback to Etherscan API
     const response = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
@@ -225,13 +297,80 @@ export async function getWalletTransactions(
 }
 
 /**
- * Get ERC20 token balances for a wallet address on a specific chain
+ * Get ERC20 token balances for a wallet address on a specific chain using Moralis API
  */
 export async function getTokenBalances(address: string, chainId: ChainId = 'ethereum'): Promise<any[]> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
     
-    // First get the list of tokens from transaction history
+    // Try Moralis API first
+    if (MORALIS_API_KEY) {
+      try {
+        const response = await axios.get(`${MORALIS_BASE_URL}/${address}/erc20`, {
+          headers: {
+            'X-API-Key': MORALIS_API_KEY,
+          },
+          params: {
+            chain: chainConfig.moralisChainId,
+          },
+        });
+
+        if (response.data && Array.isArray(response.data)) {
+          const tokensWithPrices = await Promise.all(
+            response.data.map(async (token: any) => {
+              const decimals = parseInt(token.decimals || '18');
+              const balance = token.balance;
+              const balanceFormatted = (parseInt(balance) / Math.pow(10, decimals)).toFixed(4);
+
+              // Try to get price data from Moralis
+              let usdValue = null;
+              let price = null;
+              
+              try {
+                const priceResponse = await axios.get(
+                  `${MORALIS_BASE_URL}/erc20/${token.token_address}/price`,
+                  {
+                    headers: {
+                      'X-API-Key': MORALIS_API_KEY,
+                    },
+                    params: {
+                      chain: chainConfig.moralisChainId,
+                    },
+                  }
+                );
+
+                if (priceResponse.data && priceResponse.data.usdPrice) {
+                  price = priceResponse.data.usdPrice.toString();
+                  usdValue = (parseFloat(balanceFormatted) * parseFloat(price)).toFixed(2);
+                }
+              } catch (priceError) {
+                // Price not available, that's okay
+              }
+
+              return {
+                contractAddress: token.token_address,
+                name: token.name,
+                symbol: token.symbol,
+                decimals: token.decimals,
+                balance: balance,
+                balanceFormatted: balanceFormatted,
+                price: price,
+                usdValue: usdValue,
+                logo: token.logo,
+                thumbnail: token.thumbnail,
+              };
+            })
+          );
+
+          // Filter out tokens with zero balance
+          return tokensWithPrices.filter(token => parseFloat(token.balance) > 0);
+        }
+      } catch (moralisError) {
+        console.log('Moralis API error, falling back to Etherscan:', moralisError);
+      }
+    }
+
+    // Fallback to Etherscan API
     const txResponse = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
@@ -248,7 +387,6 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
       return [];
     }
 
-    // Group by token contract address and get unique tokens
     const tokenMap = new Map();
     
     txResponse.data.result.forEach((tx: any) => {
@@ -262,7 +400,6 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
       }
     });
 
-    // Now fetch actual balances for each token
     const tokens = Array.from(tokenMap.values());
     const balancePromises = tokens.map(async (token) => {
       try {
@@ -282,7 +419,6 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
           const decimals = parseInt(token.decimals);
           const balanceFormatted = (parseInt(balance) / Math.pow(10, decimals)).toFixed(4);
 
-          // Try to get price data from DexScreener
           let usdValue = null;
           let price = null;
           try {
@@ -292,7 +428,7 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
               usdValue = (parseFloat(balanceFormatted) * parseFloat(priceData.priceUsd)).toFixed(2);
             }
           } catch (priceError) {
-            // Price data not available, that's okay
+            // Price data not available
           }
 
           return {
@@ -311,8 +447,6 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
     });
 
     const tokensWithBalances = await Promise.all(balancePromises);
-    
-    // Filter out tokens with zero balance
     return tokensWithBalances.filter(token => parseFloat(token.balance) > 0);
   } catch (error) {
     console.error('Error fetching token balances:', error);
@@ -349,7 +483,7 @@ export async function findContractChains(contractAddress: string): Promise<Chain
 }
 
 /**
- * Get token information by contract address on a specific chain
+ * Get token information by contract address on a specific chain using Moralis API
  */
 export async function getTokenInfo(contractAddress: string, chainId: ChainId = 'ethereum'): Promise<TokenInfo> {
   try {
@@ -366,8 +500,74 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
     let symbol = 'Unknown';
     let decimals = '18';
     let totalSupply = '0';
+    let price;
+    let marketCap;
 
-    // Try to get data from DexScreener first (faster and more reliable)
+    // Try Moralis API first
+    if (MORALIS_API_KEY) {
+      try {
+        const metadataResponse = await axios.get(`${MORALIS_BASE_URL}/erc20/metadata`, {
+          headers: {
+            'X-API-Key': MORALIS_API_KEY,
+          },
+          params: {
+            chain: chainConfig.moralisChainId,
+            addresses: [contractAddress],
+          },
+        });
+
+        if (metadataResponse.data && metadataResponse.data.length > 0) {
+          const tokenData = metadataResponse.data[0];
+          name = tokenData.name || name;
+          symbol = tokenData.symbol || symbol;
+          decimals = tokenData.decimals?.toString() || decimals;
+          totalSupply = tokenData.total_supply 
+            ? ethers.formatUnits(tokenData.total_supply, parseInt(decimals))
+            : totalSupply;
+        }
+
+        // Try to get price data from Moralis
+        try {
+          const priceResponse = await axios.get(`${MORALIS_BASE_URL}/erc20/${contractAddress}/price`, {
+            headers: {
+              'X-API-Key': MORALIS_API_KEY,
+            },
+            params: {
+              chain: chainConfig.moralisChainId,
+            },
+          });
+
+          if (priceResponse.data) {
+            price = priceResponse.data.usdPrice?.toString();
+            
+            // Calculate market cap if we have price and supply
+            if (price && totalSupply && totalSupply !== '0') {
+              const mcap = parseFloat(price) * parseFloat(totalSupply);
+              marketCap = mcap.toFixed(2);
+            }
+          }
+        } catch (priceError) {
+          console.log('Price data not available from Moralis');
+        }
+
+        // Return if we got the data from Moralis
+        if (name !== 'Unknown' && symbol !== 'Unknown') {
+          return {
+            address: contractAddress,
+            name,
+            symbol,
+            decimals,
+            totalSupply,
+            price,
+            marketCap,
+          };
+        }
+      } catch (moralisError) {
+        console.log('Moralis API error, falling back to other methods:', moralisError);
+      }
+    }
+
+    // Fallback: Try DexScreener
     try {
       const pairs = await getDexScreenerData(contractAddress, chainId);
       if (pairs.length > 0) {
@@ -426,7 +626,7 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
       }
     }
 
-    // Get token supply from blockchain explorer as fallback
+    // Get token supply from blockchain explorer as final fallback
     if (totalSupply === '0') {
       try {
         const supplyResponse = await axios.get(chainConfig.apiUrl, {
@@ -439,7 +639,6 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
           timeout: 5000,
         });
         
-        // Check if response is valid (not an error message)
         const result = supplyResponse.data.result;
         if (result && !result.includes('deprecated') && !result.includes('error')) {
           totalSupply = result;
@@ -455,6 +654,8 @@ export async function getTokenInfo(contractAddress: string, chainId: ChainId = '
       symbol,
       decimals,
       totalSupply,
+      price,
+      marketCap,
     };
   } catch (error) {
     console.error('Error fetching token info:', error);
