@@ -24,8 +24,15 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t-2 border-terminal-white bg-black backdrop-blur-sm">
-      <div className="container mx-auto px-4">
+    <nav 
+      className="fixed bottom-0 left-0 right-0 z-50 border-t-2 border-terminal-white bg-black"
+      style={{
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        transform: 'translateZ(0)', // Force GPU acceleration for better mobile performance
+        WebkitTransform: 'translateZ(0)'
+      }}
+    >
+      <div className="w-full px-4">
         <div className="flex items-center justify-around py-4">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
