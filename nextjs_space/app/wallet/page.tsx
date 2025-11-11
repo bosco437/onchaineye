@@ -296,7 +296,7 @@ function WalletPageContent() {
                     onClick={() => loadWatchlistWallet(item)}
                   >
                     <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
+                      <div className="flex-1 h-12 text-base border-2">
                         <p className="font-semibold mb-1">{item.name || 'Wallet'}</p>
                         <p className="text-xs font-mono text-muted-foreground">
                           {truncateAddress(item.address)}
@@ -304,7 +304,7 @@ function WalletPageContent() {
                       </div>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="default"
                         onClick={(e) => {
                           e.stopPropagation();
                           removeFromWatchlist(item.id);
@@ -330,43 +330,61 @@ function WalletPageContent() {
         )}
 
         {/* Search Section */}
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Search Wallet</CardTitle>
-            <CardDescription>
-              Enter a wallet address to view balance, transactions, and token holdings across multiple chains
-            </CardDescription>
+        <Card 
+          className="mb-8 border-2 bg-background/95 backdrop-blur-xl shadow-2xl"
+          style={{
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
+          }}
+        >
+          <CardHeader className="space-y-4 pb-6">
+            <div className="text-center space-y-3">
+              <CardTitle className="text-3xl font-bold">Search Wallet</CardTitle>
+              <CardDescription className="text-base">
+                Enter a wallet address to view balance, transactions, and token holdings across multiple chains
+              </CardDescription>
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex gap-3">
+          <CardContent className="space-y-6 pb-8">
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-foreground">Select Chain</label>
                 <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
-                  <SelectTrigger className="w-[200px]">
+                  <SelectTrigger className="w-full h-14 text-base border-2">
                     <SelectValue placeholder="Select Chain" />
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>
+                      <SelectItem key={key} value={key} className="text-base py-3">
                         {config.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-foreground">Wallet Address</label>
                 <Input
                   type="text"
-                  placeholder="0x... (Wallet address)"
+                  placeholder="Enter wallet address (0x... or Solana address)"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                  className="flex-1"
+                  className="h-14 text-base border-2 font-mono"
                 />
-                <Button onClick={handleSearch} disabled={loading}>
-                  <Search className="h-4 w-4 mr-2" />
-                  {loading ? 'Searching...' : 'Search'}
-                </Button>
               </div>
+              <Button 
+                onClick={handleSearch} 
+                disabled={loading}
+                className="w-full h-14 text-base font-semibold"
+                size="lg"
+              >
+                <Search className="h-5 w-5 mr-2" />
+                {loading ? 'Searching...' : 'Search Wallet'}
+              </Button>
               {error && (
-                <p className="text-sm text-destructive">{error}</p>
+                <div className="p-4 bg-destructive/10 border-2 border-destructive/20 rounded-lg">
+                  <p className="text-sm text-destructive font-medium">{error}</p>
+                </div>
               )}
             </div>
           </CardContent>
@@ -417,7 +435,7 @@ function WalletPageContent() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardHeader className="pb-3">
                   <CardDescription>Wallet Address</CardDescription>
                 </CardHeader>
@@ -426,7 +444,7 @@ function WalletPageContent() {
                     <p className="font-mono text-sm">{truncateAddress(walletData.address)}</p>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="default"
                       onClick={() => copyToClipboard(walletData.address, 'wallet')}
                     >
                       {copiedHash === 'wallet' ? (
@@ -439,7 +457,7 @@ function WalletPageContent() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardHeader className="pb-3">
                   <CardDescription>{CHAIN_CONFIGS[selectedChain].nativeCurrency} Balance</CardDescription>
                 </CardHeader>
@@ -454,7 +472,7 @@ function WalletPageContent() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardHeader className="pb-3">
                   <CardDescription>Token Holdings</CardDescription>
                 </CardHeader>
@@ -484,9 +502,9 @@ function WalletPageContent() {
               </TabsList>
 
               <TabsContent value="transactions" className="mt-6">
-                <Card>
+                <Card className="border-2 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Recent Transactions</CardTitle>
+                    <CardTitle className="text-xl font-bold">Recent Transactions</CardTitle>
                     <CardDescription>Latest 20 transactions for this wallet</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -511,7 +529,7 @@ function WalletPageContent() {
                               <div className="flex gap-2">
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="default"
                                   onClick={() => copyToClipboard(tx.hash, tx.hash)}
                                 >
                                   {copiedHash === tx.hash ? (
@@ -522,7 +540,7 @@ function WalletPageContent() {
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="default"
                                   asChild
                                 >
                                   <a
@@ -559,9 +577,9 @@ function WalletPageContent() {
               </TabsContent>
 
               <TabsContent value="tokens" className="mt-6">
-                <Card>
+                <Card className="border-2 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Token Holdings</CardTitle>
+                    <CardTitle className="text-xl font-bold">Token Holdings</CardTitle>
                     <CardDescription>ERC-20 tokens held by this wallet</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -575,7 +593,7 @@ function WalletPageContent() {
                             className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                           >
                             <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                              <div className="flex-1 h-12 text-base border-2">
                                 <div className="flex items-center gap-3 mb-2">
                                   <div>
                                     <p className="font-semibold">{token.name}</p>
@@ -610,7 +628,7 @@ function WalletPageContent() {
                               <div className="flex gap-2">
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="default"
                                   onClick={() => copyToClipboard(token.contractAddress, token.contractAddress)}
                                 >
                                   {copiedHash === token.contractAddress ? (
@@ -621,7 +639,7 @@ function WalletPageContent() {
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="default"
                                   asChild
                                 >
                                   <a
@@ -647,7 +665,7 @@ function WalletPageContent() {
 
         {/* Empty State */}
         {!walletData && !loading && (
-          <Card>
+          <Card className="border-2 shadow-lg">
             <CardContent className="py-12">
               <div className="text-center">
                 <Wallet className="h-16 w-16 text-muted-foreground mx-auto mb-4" />

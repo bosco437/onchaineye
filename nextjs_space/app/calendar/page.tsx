@@ -272,7 +272,7 @@ function CalendarPageContent() {
     const isLaunched = launchDate < new Date()
     
     return (
-      <Card>
+      <Card className="border-2 shadow-lg">
         <CardHeader>
           <div className="flex items-start justify-between">
             <div>
@@ -293,7 +293,7 @@ function CalendarPageContent() {
           <div className="space-y-4">
             <div className="flex gap-2">
               {launch.twitterUrl && (
-                <Button variant="outline" size="sm" asChild>
+                <Button variant="outline" size="default" asChild>
                   <a href={launch.twitterUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Twitter
@@ -301,7 +301,7 @@ function CalendarPageContent() {
                 </Button>
               )}
               {launch.telegramUrl && (
-                <Button variant="outline" size="sm" asChild>
+                <Button variant="outline" size="default" asChild>
                   <a href={launch.telegramUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Telegram
@@ -321,7 +321,7 @@ function CalendarPageContent() {
             {isLaunched && !launch.contractAddress && launch.status === 'APPROVED' && 
              session?.user?.id === launch.user?.email && (
               <Button 
-                size="sm" 
+                size="default" 
                 onClick={() => {
                   setSelectedLaunch(launch)
                   setContractUpdateOpen(true)
@@ -335,7 +335,7 @@ function CalendarPageContent() {
             {session?.user?.role === 'ADMIN' && launch.status === 'PENDING' && (
               <div className="flex gap-2 pt-2">
                 <Button 
-                  size="sm" 
+                  size="default" 
                   variant="default"
                   onClick={() => handleApproval(launch.id, 'approve')}
                 >
@@ -343,7 +343,7 @@ function CalendarPageContent() {
                   Approve
                 </Button>
                 <Button 
-                  size="sm" 
+                  size="default" 
                   variant="destructive"
                   onClick={() => handleApproval(launch.id, 'reject')}
                 >
@@ -527,7 +527,7 @@ function CalendarPageContent() {
                 <Loader2 className="h-8 w-8 animate-spin mx-auto" />
               </div>
             ) : upcomingLaunches.length === 0 ? (
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardContent className="py-12 text-center">
                   <p className="text-muted-foreground">No upcoming launches yet</p>
                 </CardContent>
@@ -547,7 +547,7 @@ function CalendarPageContent() {
                 <Loader2 className="h-8 w-8 animate-spin mx-auto" />
               </div>
             ) : launchedTokens.length === 0 ? (
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardContent className="py-12 text-center">
                   <p className="text-muted-foreground">No launched tokens yet</p>
                 </CardContent>
@@ -567,7 +567,7 @@ function CalendarPageContent() {
                 <Loader2 className="h-8 w-8 animate-spin mx-auto" />
               </div>
             ) : mySubmissions.length === 0 ? (
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardContent className="py-12 text-center">
                   <p className="text-muted-foreground">You haven't submitted any launches yet</p>
                   <Button className="mt-4" onClick={() => setSubmissionOpen(true)}>
@@ -592,7 +592,7 @@ function CalendarPageContent() {
                   <Loader2 className="h-8 w-8 animate-spin mx-auto" />
                 </div>
               ) : pendingApprovals.length === 0 ? (
-                <Card>
+                <Card className="border-2 shadow-lg">
                   <CardContent className="py-12 text-center">
                     <p className="text-muted-foreground">No pending approvals</p>
                   </CardContent>

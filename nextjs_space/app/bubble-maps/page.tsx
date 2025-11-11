@@ -166,7 +166,7 @@ function BubbleMapsPageContent() {
           <>
             {/* Token Info */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -179,7 +179,7 @@ function BubbleMapsPageContent() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -192,7 +192,7 @@ function BubbleMapsPageContent() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-2 shadow-lg">
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -207,7 +207,7 @@ function BubbleMapsPageContent() {
             </div>
 
             {/* Bubble Chart */}
-            <Card>
+            <Card className="border-2 shadow-lg">
               <CardHeader>
                 <CardTitle>Holder Distribution Visualization</CardTitle>
                 <CardDescription>
@@ -272,7 +272,7 @@ function BubbleMapsPageContent() {
 
         {/* Info Section */}
         {!tokenData && !loading && (
-          <Card>
+          <Card className="border-2 shadow-lg">
             <CardHeader>
               <CardTitle>How Bubble Maps Work</CardTitle>
             </CardHeader>

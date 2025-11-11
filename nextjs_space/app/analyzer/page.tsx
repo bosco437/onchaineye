@@ -211,23 +211,31 @@ function AnalyzerPageContent() {
         </div>
 
         {/* Search Section - ENHANCED WITH LARGER INPUT */}
-        <Card className="mb-8 border-2">
-          <CardHeader>
-            <CardTitle className="text-xl">Analyze Token</CardTitle>
-            <CardDescription className="text-base">
-              Enter a token contract address to view detailed information including holder distribution, risk analysis, price, and liquidity metrics
-            </CardDescription>
+        <Card 
+          className="mb-8 border-2 bg-background/95 backdrop-blur-xl shadow-2xl"
+          style={{
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
+          }}
+        >
+          <CardHeader className="space-y-4 pb-6">
+            <div className="text-center space-y-3">
+              <CardTitle className="text-3xl font-bold">Analyze Token</CardTitle>
+              <CardDescription className="text-base">
+                Enter a token contract address to view detailed information including holder distribution, risk analysis, price, and liquidity metrics
+              </CardDescription>
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex gap-3">
+          <CardContent className="space-y-6 pb-8">
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-foreground">Select Chain</label>
                 <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
-                  <SelectTrigger className="w-[220px] h-14 text-base">
+                  <SelectTrigger className="w-full h-14 text-base border-2">
                     <SelectValue placeholder="Select Chain" />
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
-                      <SelectItem key={key} value={key} className="text-base">
+                      <SelectItem key={key} value={key} className="text-base py-3">
                         {config.name}
                       </SelectItem>
                     ))}
@@ -237,12 +245,12 @@ function AnalyzerPageContent() {
               
               {/* LARGE CONTRACT ADDRESS INPUT */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">Contract Address</label>
+                <label className="text-sm font-semibold text-foreground">Contract Address</label>
                 <Textarea
                   placeholder="Paste token contract address here (0x...)"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="min-h-[100px] text-base font-mono resize-none"
+                  className="min-h-[120px] text-base font-mono resize-none border-2"
                   onKeyPress={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -255,7 +263,7 @@ function AnalyzerPageContent() {
               <Button 
                 onClick={handleSearch} 
                 disabled={loading}
-                className="w-full h-12 text-base"
+                className="w-full h-14 text-base font-semibold"
                 size="lg"
               >
                 <Search className="h-5 w-5 mr-2" />
@@ -264,7 +272,7 @@ function AnalyzerPageContent() {
               
               {error && (
                 <div className="space-y-3">
-                  <div className="p-3 bg-destructive/10 border border-destructive rounded-lg">
+                  <div className="p-4 bg-destructive/10 border-2 border-destructive/20 rounded-lg">
                     <p className="text-sm text-destructive font-medium">{error}</p>
                   </div>
                   
@@ -312,43 +320,47 @@ function AnalyzerPageContent() {
           <>
             {/* Token Overview */}
             <div className="grid md:grid-cols-2 gap-6 mb-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Info className="h-5 w-5" />
+              <Card className="border-2 shadow-lg">
+                <CardHeader className="pb-4">
+                  <CardTitle className="flex items-center gap-2 text-xl">
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                      <Info className="h-5 w-5 text-primary" />
+                    </div>
                     Token Information
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">Name</p>
-                    <p className="text-lg font-semibold">{tokenData.name}</p>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">Name</p>
+                    <p className="text-lg font-bold">{tokenData.name}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">Symbol</p>
-                    <p className="text-lg font-semibold">{tokenData.symbol}</p>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">Symbol</p>
+                    <p className="text-lg font-bold">{tokenData.symbol}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">Decimals</p>
-                    <p className="text-lg font-semibold">{tokenData.decimals}</p>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">Decimals</p>
+                    <p className="text-lg font-bold">{tokenData.decimals}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">Total Supply</p>
-                    <p className="text-lg font-semibold">
+                    <p className="text-sm font-medium text-muted-foreground mb-1">Total Supply</p>
+                    <p className="text-lg font-bold">
                       {formatSupply(tokenData.totalSupply, tokenData.decimals)} {tokenData.symbol}
                     </p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Shield className="h-5 w-5" />
+              <Card className="border-2 shadow-lg">
+                <CardHeader className="pb-4">
+                  <CardTitle className="flex items-center gap-2 text-xl">
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                      <Shield className="h-5 w-5 text-primary" />
+                    </div>
                     Contract Details
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   <div>
                     <p className="text-sm text-muted-foreground mb-2">Contract Address</p>
                     <div className="flex items-center justify-between bg-muted p-3 rounded-lg">
@@ -356,7 +368,7 @@ function AnalyzerPageContent() {
                       <div className="flex gap-2">
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="default"
                           onClick={() => copyToClipboard(tokenData.address)}
                         >
                           {copied ? (
@@ -367,7 +379,7 @@ function AnalyzerPageContent() {
                         </Button>
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="default"
                           asChild
                         >
                           <a

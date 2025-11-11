@@ -246,7 +246,7 @@ function AuditPageContent() {
                       Detected vulnerabilities and security concerns
                     </CardDescription>
                   </div>
-                  <Button variant="outline" size="sm" asChild>
+                  <Button variant="outline" size="default" asChild>
                     <a
                       href={`${CHAIN_CONFIGS[selectedChain].explorerUrl}/address/${auditResult.contractAddress}`}
                       target="_blank"
@@ -277,7 +277,7 @@ function AuditPageContent() {
                     >
                       <div className="flex items-start gap-3">
                         {getSeverityIcon(finding.detected, finding.severity)}
-                        <div className="flex-1">
+                        <div className="flex-1 h-12 text-base border-2">
                           <div className="flex items-center gap-2 mb-2">
                             <h4 className="font-semibold">{finding.title}</h4>
                             <Badge className={getSeverityColor(finding.severity)}>

@@ -104,7 +104,7 @@ function DashboardContent() {
         </div>
 
         {/* Quick Stats */}
-        <Card>
+        <Card className="border-2 shadow-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5" />
