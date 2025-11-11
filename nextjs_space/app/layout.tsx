@@ -85,7 +85,7 @@ export default function RootLayout({
         <Providers>
           <div className="flex min-h-screen flex-col">
             <TopBar />
-            <main className="flex-1 pb-24">
+            <main className="flex-1 pb-32">
               {children}
             </main>
             <Footer />
