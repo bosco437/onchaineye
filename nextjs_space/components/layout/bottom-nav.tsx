@@ -55,9 +55,9 @@ export function BottomNav() {
         isolation: 'isolate'
       }}
     >
-      <div className="w-full max-w-full px-4 pb-6 pt-4">
+      <div className="w-full max-w-full px-3 pb-4 pt-2">
         <div 
-          className="mx-auto max-w-2xl bg-background/95 backdrop-blur-xl border-2 rounded-[32px] shadow-2xl p-3"
+          className="mx-auto max-w-2xl bg-background/95 backdrop-blur-xl border-2 rounded-3xl shadow-2xl p-2"
           style={{
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
           }}
@@ -72,22 +72,22 @@ export function BottomNav() {
                   key={item.name}
                   href={item.href}
                   className={cn(
-                    "flex flex-col items-center justify-center space-y-2 px-4 py-3 rounded-2xl transition-all duration-300 min-w-[80px]",
+                    "flex flex-col items-center justify-center space-y-1 px-2 py-2 rounded-xl transition-all duration-300 flex-1 max-w-[70px]",
                     isActive 
                       ? "text-primary bg-primary/10" 
                       : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
                   )}
                 >
                   {item.emoji ? (
-                    <span className="text-3xl">{item.emoji}</span>
+                    <span className="text-xl">{item.emoji}</span>
                   ) : (
                     <Icon className={cn(
-                      "h-7 w-7 transition-all",
+                      "h-5 w-5 transition-all",
                       isActive && "scale-110"
                     )} />
                   )}
                   <span className={cn(
-                    "text-sm font-medium",
+                    "text-xs font-medium leading-tight",
                     isActive && "font-semibold"
                   )}>
                     {item.name}
