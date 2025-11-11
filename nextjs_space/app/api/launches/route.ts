@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Connection, PublicKey } from '@solana/web3.js'
+import { notifyLaunchSubmission } from '@/lib/telegram'
 
 // GET /api/launches - Get all launches with filters
 export async function GET(request: NextRequest) {
@@ -119,6 +120,25 @@ export async function POST(request: NextRequest) {
         status: 'PENDING'
       }
     })
+    
+    // Send Telegram notification if user has Telegram username
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { telegramUsername: true }
+    })
+    
+    if (user?.telegramUsername) {
+      try {
+        await notifyLaunchSubmission(
+          user.telegramUsername,
+          projectName,
+          new Date(launchDate).toLocaleString()
+        )
+      } catch (error) {
+        console.error('Failed to send Telegram notification:', error)
+        // Don't fail the request if notification fails
+      }
+    }
     
     return NextResponse.json({ 
       success: true, 

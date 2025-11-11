@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { notifyLaunchApproval } from '@/lib/telegram'
 
 // PATCH /api/launches/[id]/approve - Admin approve or reject launch
 export async function PATCH(
@@ -59,8 +60,29 @@ export async function PATCH(
     
     const updatedLaunch = await prisma.tokenLaunch.update({
       where: { id: params.id },
-      data: updateData
+      data: updateData,
+      include: {
+        user: {
+          select: {
+            telegramUsername: true
+          }
+        }
+      }
     })
+    
+    // Send Telegram notification if launch was approved and user has Telegram username
+    if (action === 'approve' && updatedLaunch.user?.telegramUsername) {
+      try {
+        await notifyLaunchApproval(
+          updatedLaunch.user.telegramUsername,
+          updatedLaunch.projectName,
+          updatedLaunch.launchDate.toLocaleString()
+        )
+      } catch (error) {
+        console.error('Failed to send Telegram notification:', error)
+        // Don't fail the request if notification fails
+      }
+    }
     
     return NextResponse.json({ 
       success: true, 

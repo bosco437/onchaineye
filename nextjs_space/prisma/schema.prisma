@@ -15,6 +15,7 @@ model User {
   email         String    @unique
   name          String?
   password      String?
+  telegramUsername String? // Telegram username for notifications
   role          UserRole  @default(USER)
   emailVerified DateTime?
   image         String?

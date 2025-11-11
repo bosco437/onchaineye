@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { getWalletTransactions, ChainId } from '@/lib/ethereum';
+import { getWalletTransactions, ChainId, CHAIN_CONFIGS } from '@/lib/ethereum';
+import { notifyWalletTransaction } from '@/lib/telegram';
 
 // Map Prisma Chain enum to ChainId
 function mapEnumToChainId(chain: string): ChainId {
@@ -42,6 +43,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Get user's Telegram username for notifications
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { telegramUsername: true }
+    });
+    
     // Get all WALLET type watchlist items for the user
     const watchlistWallets = await prisma.watchlist.findMany({
       where: {
@@ -114,6 +121,28 @@ export async function POST(request: NextRequest) {
             });
 
             newAlertsCount++;
+            
+            // Send Telegram notification if user has Telegram username
+            if (user?.telegramUsername) {
+              try {
+                const chainConfig = CHAIN_CONFIGS[chainId];
+                const explorerUrl = chainConfig?.explorerUrl || 'https://etherscan.io';
+                
+                await notifyWalletTransaction(
+                  user.telegramUsername,
+                  wallet.name || 'Unnamed Wallet',
+                  wallet.address,
+                  txType,
+                  `${tx.value} ${chainConfig?.nativeCurrency || 'ETH'}`,
+                  wallet.chain,
+                  tx.hash,
+                  explorerUrl
+                );
+              } catch (notifError) {
+                console.error('Failed to send Telegram notification:', notifError);
+                // Don't fail the alert creation if notification fails
+              }
+            }
           } catch (alertError: any) {
             // Log but don't fail the entire operation
             console.error(`Error creating alert for tx ${tx.hash}:`, alertError.message);
