@@ -89,8 +89,8 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
-            <BottomNav />
           </div>
+          <BottomNav />
           <Toaster richColors position="top-right" />
         </Providers>
       </body>

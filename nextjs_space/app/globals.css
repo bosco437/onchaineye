@@ -94,4 +94,14 @@
     position: relative;
     overflow-x: hidden;
   }
+  
+  /* Ensure fixed navigation stays fixed */
+  nav[class*="fixed"] {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: translateZ(0) !important;
+    -webkit-transform: translateZ(0) !important;
+  }
 }
