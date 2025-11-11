@@ -355,9 +355,69 @@ export async function getWalletTransactions(
 export async function getTokenBalances(address: string, chainId: ChainId = 'ethereum'): Promise<any[]> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
+    const alchemy = getAlchemy(chainId);
     
-    // Try Moralis API first
-    if (MORALIS_API_KEY) {
+    // Try Alchemy API first for supported chains
+    if (alchemy) {
+      try {
+        console.log(`Fetching token balances for ${address} on ${chainId} using Alchemy...`);
+        
+        const balances = await alchemy.core.getTokenBalances(address);
+        console.log(`Alchemy returned ${balances.tokenBalances.length} token balances`);
+
+        if (balances.tokenBalances && balances.tokenBalances.length > 0) {
+          // Process tokens with metadata
+          const tokensWithMetadata = await Promise.all(
+            balances.tokenBalances
+              .filter(token => token.tokenBalance && token.tokenBalance !== '0x0')
+              .map(async (token: any) => {
+                try {
+                  // Get token metadata from Alchemy
+                  const metadata = await alchemy.core.getTokenMetadata(token.contractAddress);
+                  const decimals = metadata.decimals || 18;
+                  const balance = token.tokenBalance;
+                  const balanceNum = parseInt(balance, 16);
+                  const balanceFormatted = (balanceNum / Math.pow(10, decimals)).toFixed(6);
+
+                  // Try to get price from CoinGecko or other sources
+                  let usdValue = null;
+                  let price = null;
+
+                  return {
+                    contractAddress: token.contractAddress,
+                    name: metadata.name || 'Unknown Token',
+                    symbol: metadata.symbol || '???',
+                    decimals: decimals.toString(),
+                    balance: balanceNum.toString(),
+                    balanceFormatted: balanceFormatted,
+                    price: price,
+                    usdValue: usdValue,
+                    logo: metadata.logo || null,
+                    thumbnail: metadata.logo || null,
+                  };
+                } catch (metadataError) {
+                  console.error(`Error fetching metadata for ${token.contractAddress}:`, metadataError);
+                  return null;
+                }
+              })
+          );
+
+          // Filter out null values and tokens with zero balance
+          const validTokens = tokensWithMetadata.filter(token => token !== null && parseFloat(token.balanceFormatted) > 0);
+          console.log(`Returning ${validTokens.length} valid tokens with non-zero balance`);
+          
+          return validTokens;
+        }
+
+        return [];
+      } catch (alchemyError: any) {
+        console.error('Alchemy API error:', alchemyError.message);
+        console.log('Falling back to alternative methods...');
+      }
+    }
+    
+    // Try Moralis API as fallback (for chains not supported by Alchemy like BNB)
+    if (MORALIS_API_KEY && chainConfig.moralisChainId) {
       try {
         console.log(`Fetching token balances for ${address} on ${chainId} using Moralis...`);
         
@@ -438,11 +498,61 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
           response: moralisError.response?.data,
           status: moralisError.response?.status,
         });
-        console.log('Falling back to Etherscan API...');
+        console.log('Moralis API unavailable, trying Etherscan fallback...');
       }
     }
 
-    // Fallback to Etherscan API
+    // Final fallback: Use Ankr API for BNB Chain (free, no API key required)
+    if (chainId === 'bnb') {
+      try {
+        console.log(`Using Ankr API for BNB Chain token balances...`);
+        
+        const ankrResponse = await axios.post('https://rpc.ankr.com/multichain', {
+          jsonrpc: '2.0',
+          method: 'ankr_getAccountBalance',
+          params: {
+            blockchain: 'bsc',
+            walletAddress: address,
+          },
+          id: 1,
+        });
+
+        if (ankrResponse.data?.result?.assets) {
+          const assets = ankrResponse.data.result.assets;
+          console.log(`Ankr returned ${assets.length} assets`);
+          
+          const tokens = assets
+            .filter((asset: any) => asset.tokenType === 'ERC20' && parseFloat(asset.balance) > 0)
+            .map((asset: any) => {
+              const balanceFormatted = parseFloat(asset.balance).toFixed(6);
+              
+              return {
+                contractAddress: asset.contractAddress || 'unknown',
+                name: asset.tokenName || 'Unknown Token',
+                symbol: asset.tokenSymbol || '???',
+                decimals: asset.tokenDecimals?.toString() || '18',
+                balance: asset.balanceRawInteger || '0',
+                balanceFormatted: balanceFormatted,
+                price: asset.tokenPrice || null,
+                usdValue: asset.balanceUsd || null,
+                logo: asset.thumbnail || null,
+                thumbnail: asset.thumbnail || null,
+              };
+            });
+
+          console.log(`Ankr returned ${tokens.length} tokens with non-zero balance`);
+          return tokens;
+        }
+
+        console.log('Ankr API returned no assets');
+        return [];
+      } catch (ankrError: any) {
+        console.error('Ankr API error:', ankrError.response?.data || ankrError.message);
+        console.log('Falling back to RPC provider...');
+      }
+    }
+
+    // Fallback to Etherscan API for other chains
     const txResponse = await axios.get(chainConfig.apiUrl, {
       params: {
         module: 'account',
