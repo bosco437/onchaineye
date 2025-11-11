@@ -60,14 +60,14 @@ const config: Config = {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
-        // Retro terminal colors - muted
+        // Retro terminal colors - white
         terminal: {
           black: '#000000',
-          green: '#6bcc6b',
-          'green-dark': '#4d9a4d',
-          'green-darker': '#3d7a3d',
-          'green-light': '#8fd98f',
-          'green-glow': '#6bcc6b44',
+          white: '#f0f0f0',
+          'white-dark': '#cccccc',
+          'white-darker': '#999999',
+          'white-light': '#ffffff',
+          'white-glow': '#f0f0f044',
         },
       },
       keyframes: {
@@ -108,9 +108,9 @@ const config: Config = {
         'scan-line': 'scan-line 8s linear infinite',
       },
       boxShadow: {
-        'terminal-glow': '0 0 5px #6bcc6b, 0 0 10px #6bcc6b, 0 0 15px #6bcc6b',
-        'terminal-glow-sm': '0 0 3px #6bcc6b, 0 0 6px #6bcc6b',
-        'terminal-glow-lg': '0 0 10px #6bcc6b, 0 0 20px #6bcc6b, 0 0 30px #6bcc6b',
+        'terminal-glow': '0 0 5px #f0f0f0, 0 0 10px #f0f0f0, 0 0 15px #f0f0f0',
+        'terminal-glow-sm': '0 0 3px #f0f0f0, 0 0 6px #f0f0f0',
+        'terminal-glow-lg': '0 0 10px #f0f0f0, 0 0 20px #f0f0f0, 0 0 30px #f0f0f0',
       },
     },
   },

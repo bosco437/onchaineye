@@ -5,34 +5,34 @@
  
 @layer base {
   :root {
-    /* Retro Terminal Theme - Black & Muted Green */
+    /* Retro Terminal Theme - Black & White */
     --background: 0 0% 0%;
-    --foreground: 120 50% 60%;
+    --foreground: 0 0% 95%;
 
     --card: 0 0% 5%;
-    --card-foreground: 120 50% 60%;
+    --card-foreground: 0 0% 95%;
  
     --popover: 0 0% 0%;
-    --popover-foreground: 120 50% 60%;
+    --popover-foreground: 0 0% 95%;
  
-    --primary: 120 50% 55%;
+    --primary: 0 0% 90%;
     --primary-foreground: 0 0% 0%;
  
-    --secondary: 120 40% 40%;
-    --secondary-foreground: 120 50% 60%;
+    --secondary: 0 0% 40%;
+    --secondary-foreground: 0 0% 95%;
  
     --muted: 0 0% 10%;
-    --muted-foreground: 120 40% 45%;
+    --muted-foreground: 0 0% 60%;
  
-    --accent: 120 45% 50%;
+    --accent: 0 0% 80%;
     --accent-foreground: 0 0% 0%;
  
     --destructive: 0 100% 50%;
-    --destructive-foreground: 0 0% 0%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 120 40% 35%;
+    --border: 0 0% 30%;
     --input: 0 0% 8%;
-    --ring: 120 50% 55%;
+    --ring: 0 0% 90%;
  
     --radius: 0.25rem;
   }
@@ -40,32 +40,32 @@
   .dark {
     /* Same theme for dark mode */
     --background: 0 0% 0%;
-    --foreground: 120 50% 60%;
+    --foreground: 0 0% 95%;
  
     --card: 0 0% 5%;
-    --card-foreground: 120 50% 60%;
+    --card-foreground: 0 0% 95%;
  
     --popover: 0 0% 0%;
-    --popover-foreground: 120 50% 60%;
+    --popover-foreground: 0 0% 95%;
  
-    --primary: 120 50% 55%;
+    --primary: 0 0% 90%;
     --primary-foreground: 0 0% 0%;
  
-    --secondary: 120 40% 40%;
-    --secondary-foreground: 120 50% 60%;
+    --secondary: 0 0% 40%;
+    --secondary-foreground: 0 0% 95%;
  
     --muted: 0 0% 10%;
-    --muted-foreground: 120 40% 45%;
+    --muted-foreground: 0 0% 60%;
  
-    --accent: 120 45% 50%;
+    --accent: 0 0% 80%;
     --accent-foreground: 0 0% 0%;
  
     --destructive: 0 100% 50%;
-    --destructive-foreground: 0 0% 0%;
+    --destructive-foreground: 0 0% 100%;
  
-    --border: 120 40% 35%;
+    --border: 0 0% 30%;
     --input: 0 0% 8%;
-    --ring: 120 50% 55%;
+    --ring: 0 0% 90%;
   }
 }
  
@@ -89,7 +89,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: linear-gradient(rgba(107, 204, 107, 0.02) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background: linear-gradient(rgba(255, 255, 255, 0.02) 50%, rgba(0, 0, 0, 0.25) 50%);
     background-size: 100% 4px;
     z-index: 999;
     pointer-events: none;
@@ -104,7 +104,7 @@
     left: 0;
     width: 100%;
     height: 3px;
-    background: linear-gradient(transparent, rgba(107, 204, 107, 0.3), transparent);
+    background: linear-gradient(transparent, rgba(255, 255, 255, 0.2), transparent);
     z-index: 999;
     pointer-events: none;
     animation: scan-line 8s linear infinite;
