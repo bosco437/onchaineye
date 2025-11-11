@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Connection, PublicKey } from '@solana/web3.js'
 import { notifyLaunchSubmission } from '@/lib/telegram'
+import { uploadFile } from '@/lib/s3'
 
 // GET /api/launches - Get all launches with filters
 export async function GET(request: NextRequest) {
@@ -78,15 +79,15 @@ export async function POST(request: NextRequest) {
       )
     }
     
-    const body = await request.json()
-    const {
-      projectName,
-      twitterUrl,
-      telegramUrl,
-      chain,
-      launchDate,
-      paymentTxHash
-    } = body
+    // Parse FormData for file upload
+    const formData = await request.formData()
+    const projectName = formData.get('projectName') as string
+    const twitterUrl = formData.get('twitterUrl') as string
+    const telegramUrl = formData.get('telegramUrl') as string
+    const chain = formData.get('chain') as string
+    const launchDate = formData.get('launchDate') as string
+    const paymentTxHash = formData.get('paymentTxHash') as string
+    const logoFile = formData.get('logo') as File | null
     
     // Validate required fields
     if (!projectName || !twitterUrl || !telegramUrl || !chain || !launchDate || !paymentTxHash) {
@@ -113,6 +114,20 @@ export async function POST(request: NextRequest) {
     
     console.log('Payment verified successfully for:', paymentTxHash)
     
+    // Upload logo if provided
+    let logoImagePath: string | null = null
+    if (logoFile && logoFile.size > 0) {
+      try {
+        console.log('Uploading logo file:', logoFile.name, 'size:', logoFile.size)
+        const buffer = Buffer.from(await logoFile.arrayBuffer())
+        logoImagePath = await uploadFile(buffer, logoFile.name)
+        console.log('Logo uploaded successfully to:', logoImagePath)
+      } catch (uploadError) {
+        console.error('Failed to upload logo:', uploadError)
+        // Continue without logo if upload fails
+      }
+    }
+    
     // Create launch submission
     const launch = await prisma.tokenLaunch.create({
       data: {
@@ -120,11 +135,12 @@ export async function POST(request: NextRequest) {
         projectName,
         twitterUrl,
         telegramUrl,
-        chain,
+        chain: chain as any,
         launchDate: new Date(launchDate),
         paymentTxHash,
         paymentVerified: true,
-        status: 'PENDING'
+        status: 'PENDING',
+        logoImage: logoImagePath
       }
     })
     

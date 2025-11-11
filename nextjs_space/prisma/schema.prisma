@@ -149,6 +149,7 @@ model TokenLaunch {
   telegramUrl     String?       // Telegram community link
   chain           Chain
   launchDate      DateTime      // Date and time of launch
+  logoImage       String?       // S3 cloud storage path for project logo
   
   // Payment verification
   paymentTxHash   String        @default("")  // Solana transaction hash for 0.2 SOL payment

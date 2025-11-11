@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
+import Image from 'next/image'
 import { ProtectedRoute } from '@/components/protected-route'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,6 +23,7 @@ interface TokenLaunch {
   telegramUrl: string
   chain: string
   launchDate: string
+  logoImage?: string | null
   contractAddress?: string
   ticker?: string
   status: string
@@ -57,6 +59,8 @@ function CalendarPageContent() {
     launchTime: '',
     paymentTxHash: ''
   })
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoPreview, setLogoPreview] = useState<string>('')
 
   // Contract update form
   const [contractData, setContractData] = useState({
@@ -131,6 +135,32 @@ function CalendarPageContent() {
     }
   }
 
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please select an image file')
+        return
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Image size must be less than 5MB')
+        return
+      }
+      
+      setLogoFile(file)
+      
+      // Create preview
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setLogoPreview(reader.result as string)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
@@ -156,13 +186,22 @@ function CalendarPageContent() {
     try {
       const launchDateTime = new Date(`${formData.launchDate}T${formData.launchTime}`)
       
+      // Create FormData for file upload
+      const formDataToSend = new FormData()
+      formDataToSend.append('projectName', formData.projectName)
+      formDataToSend.append('twitterUrl', formData.twitterUrl)
+      formDataToSend.append('telegramUrl', formData.telegramUrl)
+      formDataToSend.append('chain', formData.chain)
+      formDataToSend.append('launchDate', launchDateTime.toISOString())
+      formDataToSend.append('paymentTxHash', formData.paymentTxHash)
+      
+      if (logoFile) {
+        formDataToSend.append('logo', logoFile)
+      }
+      
       const res = await fetch('/api/launches', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          launchDate: launchDateTime.toISOString()
-        })
+        body: formDataToSend
       })
 
       const data = await res.json()
@@ -195,6 +234,8 @@ function CalendarPageContent() {
         launchTime: '',
         paymentTxHash: ''
       })
+      setLogoFile(null)
+      setLogoPreview('')
       fetchLaunches()
     } catch (error: any) {
       console.error('Submit error:', error)
@@ -291,6 +332,52 @@ function CalendarPageContent() {
     }
   }
 
+  // Component to display logo with signed URL
+  const LogoImage = ({ logoKey }: { logoKey: string }) => {
+    const [imageUrl, setImageUrl] = useState<string>('')
+    const [loading, setLoading] = useState(true)
+    
+    useEffect(() => {
+      const fetchImageUrl = async () => {
+        try {
+          const res = await fetch(`/api/images?key=${encodeURIComponent(logoKey)}`)
+          const data = await res.json()
+          if (data.url) {
+            setImageUrl(data.url)
+          }
+        } catch (error) {
+          console.error('Failed to load image:', error)
+        } finally {
+          setLoading(false)
+        }
+      }
+      
+      fetchImageUrl()
+    }, [logoKey])
+    
+    if (loading) {
+      return (
+        <div className="w-16 h-16 bg-muted rounded-lg animate-pulse" />
+      )
+    }
+    
+    if (!imageUrl) {
+      return null
+    }
+    
+    return (
+      <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-muted border border-border">
+        <Image 
+          src={imageUrl} 
+          alt="Project logo" 
+          fill 
+          className="object-cover"
+          sizes="64px"
+        />
+      </div>
+    )
+  }
+
   const LaunchCard = ({ launch }: { launch: TokenLaunch }) => {
     const launchDate = new Date(launch.launchDate)
     const isLaunched = launchDate < new Date()
@@ -298,16 +385,19 @@ function CalendarPageContent() {
     return (
       <Card className="border-2 shadow-lg">
         <CardHeader>
-          <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-xl">{launch.projectName}</CardTitle>
-              <CardDescription className="flex items-center gap-2 mt-2">
-                <Badge variant="outline">{launch.chain}</Badge>
-                {launch.status === 'PENDING' && <Badge variant="secondary">Pending Approval</Badge>}
-                {launch.status === 'REJECTED' && <Badge variant="destructive">Rejected</Badge>}
-              </CardDescription>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3 flex-1">
+              {launch.logoImage && <LogoImage logoKey={launch.logoImage} />}
+              <div className="flex-1 min-w-0">
+                <CardTitle className="text-xl truncate">{launch.projectName}</CardTitle>
+                <CardDescription className="flex items-center gap-2 mt-2 flex-wrap">
+                  <Badge variant="outline">{launch.chain}</Badge>
+                  {launch.status === 'PENDING' && <Badge variant="secondary">Pending Approval</Badge>}
+                  {launch.status === 'REJECTED' && <Badge variant="destructive">Rejected</Badge>}
+                </CardDescription>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
               <Clock className="h-4 w-4" />
               {format(launchDate, 'MMM dd, yyyy HH:mm')}
             </div>
@@ -468,6 +558,29 @@ function CalendarPageContent() {
                     placeholder="https://t.me/your-community"
                     required
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="logo">Project Logo (Optional)</Label>
+                  <Input
+                    id="logo"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoChange}
+                    className="cursor-pointer"
+                  />
+                  {logoPreview && (
+                    <div className="mt-2 relative w-24 h-24 border border-border rounded-lg overflow-hidden">
+                      <img 
+                        src={logoPreview} 
+                        alt="Logo preview" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Upload your project logo (max 5MB, JPG, PNG, GIF, or WebP)
+                  </p>
                 </div>
 
                 <div className="space-y-2">
