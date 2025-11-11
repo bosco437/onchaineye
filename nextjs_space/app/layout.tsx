@@ -5,6 +5,7 @@ import { Providers } from '@/components/providers'
 import { TopBar } from '@/components/layout/top-bar'
 import { BottomNav } from '@/components/layout/bottom-nav'
 import { Footer } from '@/components/layout/footer'
+import { Toaster } from 'sonner'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -90,6 +91,7 @@ export default function RootLayout({
             <Footer />
             <BottomNav />
           </div>
+          <Toaster richColors position="top-right" />
         </Providers>
       </body>
     </html>
