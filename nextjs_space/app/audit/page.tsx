@@ -134,45 +134,63 @@ function AuditPageContent() {
         </div>
 
         {/* Search Section */}
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Analyze Contract</CardTitle>
-            <CardDescription>
-              Enter a verified contract address to perform a security audit
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex gap-3">
-                <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
-                  <SelectTrigger className="w-[200px]">
-                    <SelectValue placeholder="Select Chain" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>
-                        {config.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  type="text"
-                  placeholder="0x... (Contract address)"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleAnalyze()}
-                  className="flex-1"
-                />
-                <Button onClick={handleAnalyze} disabled={loading}>
-                  <Search className="h-4 w-4 mr-2" />
-                  {loading ? 'Analyzing...' : 'Analyze'}
-                </Button>
+        <div className="mb-8">
+          <Card 
+            className="bg-background/95 backdrop-blur-xl border-2 shadow-2xl"
+            style={{
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
+            }}
+          >
+            <CardHeader className="space-y-4 pb-6">
+              <div className="text-center space-y-3">
+                <CardTitle className="text-3xl font-bold">Analyze Contract</CardTitle>
+                <CardDescription className="text-base">
+                  Enter a verified contract address to perform a security audit
+                </CardDescription>
               </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
-            </div>
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="space-y-6 pb-8">
+              <div className="space-y-4">
+                <div className="flex flex-col gap-4">
+                  <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
+                    <SelectTrigger className="w-full h-14 text-base border-2">
+                      <SelectValue placeholder="Select Chain" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(CHAIN_CONFIGS).map(([key, config]) => (
+                        <SelectItem key={key} value={key} className="text-base py-3">
+                          {config.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="text"
+                    placeholder="0x... (Contract address)"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleAnalyze()}
+                    className="h-14 text-base border-2"
+                  />
+                  <Button 
+                    onClick={handleAnalyze} 
+                    disabled={loading}
+                    size="lg"
+                    className="h-14 text-base font-semibold"
+                  >
+                    <Search className="h-5 w-5 mr-2" />
+                    {loading ? 'Analyzing...' : 'Analyze'}
+                  </Button>
+                </div>
+                {error && (
+                  <div className="p-4 bg-destructive/10 border-2 border-destructive/20 rounded-lg">
+                    <p className="text-sm text-destructive font-medium">{error}</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Audit Results */}
         {auditResult && (
@@ -296,48 +314,55 @@ function AuditPageContent() {
 
         {/* Empty State */}
         {!auditResult && !loading && (
-          <Card>
-            <CardContent className="py-12">
+          <Card 
+            className="bg-background/95 backdrop-blur-xl border-2 shadow-xl"
+            style={{
+              boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08)'
+            }}
+          >
+            <CardContent className="py-16">
               <div className="text-center">
-                <Shield className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-xl font-semibold mb-2">No Audit Performed</h3>
-                <p className="text-muted-foreground mb-6">
+                <div className="inline-flex p-6 bg-primary/10 rounded-full mb-6">
+                  <Shield className="h-20 w-20 text-primary" />
+                </div>
+                <h3 className="text-2xl font-bold mb-3">No Audit Performed</h3>
+                <p className="text-muted-foreground text-lg mb-8 max-w-xl mx-auto">
                   Enter a verified contract address above to analyze its security
                 </p>
-                <div className="max-w-2xl mx-auto text-left">
-                  <p className="text-sm text-muted-foreground mb-3">This audit will check for:</p>
-                  <ul className="grid md:grid-cols-2 gap-2 text-sm text-muted-foreground">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Mint function detection
+                <div className="max-w-3xl mx-auto text-left bg-muted/30 rounded-2xl p-8">
+                  <p className="text-base font-semibold mb-5">This audit will check for:</p>
+                  <ul className="grid md:grid-cols-2 gap-4">
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Mint function detection</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Blacklist mechanisms
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Blacklist mechanisms</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Pause/freeze functionality
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Pause/freeze functionality</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Ownership controls
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Ownership controls</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Hidden fees detection
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Hidden fees detection</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Self-destruct capability
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Self-destruct capability</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Delegate calls
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Delegate calls</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary" />
-                      Reentrancy protection
+                    <li className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium">Reentrancy protection</span>
                     </li>
                   </ul>
                 </div>
