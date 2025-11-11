@@ -47,6 +47,7 @@ function CalendarPageContent() {
 
   // Form states
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string>('')
   const [formData, setFormData] = useState({
     projectName: '',
     twitterUrl: '',
@@ -132,10 +133,21 @@ function CalendarPageContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
     
     if (!formData.projectName || !formData.twitterUrl || !formData.telegramUrl || 
         !formData.launchDate || !formData.launchTime || !formData.paymentTxHash) {
-      toast.error('Please fill in all fields')
+      const errorMsg = 'Please fill in all fields'
+      setFormError(errorMsg)
+      toast.error(errorMsg)
+      return
+    }
+
+    // Validate transaction hash format (should be base58, ~88 chars for Solana)
+    if (formData.paymentTxHash.length < 80) {
+      const errorMsg = 'Invalid transaction hash format. Solana transaction signatures should be approximately 88 characters long.'
+      setFormError(errorMsg)
+      toast.error(errorMsg, { duration: 10000 })
       return
     }
 
@@ -157,9 +169,13 @@ function CalendarPageContent() {
 
       if (!res.ok) {
         console.error('Launch submission error:', data)
-        toast.error(data.error || 'Failed to submit launch', {
+        const errorMessage = data.error || 'Failed to submit launch'
+        const errorDetails = data.details || 'Please check your payment transaction hash and try again'
+        
+        setFormError(`${errorMessage}. ${errorDetails}`)
+        toast.error(errorMessage, {
           duration: 10000,
-          description: data.details || 'Please check your payment transaction hash and try again'
+          description: errorDetails
         })
         return
       }
@@ -169,6 +185,7 @@ function CalendarPageContent() {
         description: 'Your submission is pending admin approval'
       })
       setSubmissionOpen(false)
+      setFormError('')
       setFormData({
         projectName: '',
         twitterUrl: '',
@@ -181,6 +198,8 @@ function CalendarPageContent() {
       fetchLaunches()
     } catch (error: any) {
       console.error('Submit error:', error)
+      const errorMessage = 'Failed to submit launch. ' + (error.message || 'Please check your connection and try again.')
+      setFormError(errorMessage)
       toast.error('Failed to submit launch', {
         duration: 10000,
         description: error.message || 'Please check your connection and try again'
@@ -463,12 +482,21 @@ function CalendarPageContent() {
                     required
                   />
                   <p className="text-xs text-muted-foreground">
-                    Paste the transaction hash after sending 0.2 SOL
+                    Paste the transaction hash after sending 0.2 SOL (should be ~88 characters)
                   </p>
                 </div>
 
+                {formError && (
+                  <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg border border-red-200 dark:border-red-800">
+                    <p className="text-sm text-red-600 dark:text-red-400">{formError}</p>
+                  </div>
+                )}
+
                 <div className="flex justify-end gap-2 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setSubmissionOpen(false)}>
+                  <Button type="button" variant="outline" onClick={() => {
+                    setSubmissionOpen(false)
+                    setFormError('')
+                  }}>
                     Cancel
                   </Button>
                   <Button type="submit" disabled={submitting}>
