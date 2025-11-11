@@ -406,22 +406,22 @@ function CalendarPageContent() {
   }
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-8 pb-24 bg-terminal-black text-terminal-green min-h-screen">
+    <div className="container mx-auto max-w-7xl px-4 py-8 pb-24 bg-black text-terminal-white min-h-screen">
       <div className="space-y-8">
-        <div className="flex items-center justify-between border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
+        <div className="flex items-center justify-between border-2 border-terminal-white p-6 bg-black/50 shadow-terminal-glow-sm">
           <div>
-            <h1 className="text-4xl font-bold flex items-center gap-3 font-mono tracking-wider">
-              <Calendar className="h-8 w-8 text-terminal-green animate-pulse" />
+            <h1 className="text-4xl font-bold flex items-center gap-3 font-mono tracking-wider text-terminal-white">
+              <Calendar className="h-8 w-8 text-terminal-white animate-pulse" />
               {'>'} LAUNCH CALENDAR
             </h1>
-            <p className="text-terminal-green-dark mt-2 font-mono text-sm">
+            <p className="text-terminal-white/70 mt-2 font-mono text-sm">
               Token deployment schedule and submissions
             </p>
           </div>
           
           <Dialog open={submissionOpen} onOpenChange={setSubmissionOpen}>
             <DialogTrigger asChild>
-              <Button size="lg" className="bg-terminal-green text-black hover:bg-terminal-green-light border-2 border-terminal-green shadow-terminal-glow-sm font-mono font-bold">
+              <Button size="lg" className="bg-terminal-white text-black hover:bg-terminal-white/90 border-2 border-terminal-white shadow-terminal-glow-sm font-mono font-bold">
                 <Plus className="h-5 w-5 mr-2" />
                 LIST COIN
               </Button>

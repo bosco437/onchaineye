@@ -3,10 +3,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Search, Shield, Wallet, Calendar, User } from 'lucide-react';
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const { data: session } = useSession() || {};
+
+  // Only show bottom nav for authenticated users
+  if (!session?.user) {
+    return null;
+  }
 
   const navItems = [
     { href: '/analyzer', icon: Search, label: 'ANALYZE' },
