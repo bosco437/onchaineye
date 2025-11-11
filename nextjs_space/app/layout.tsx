@@ -3,7 +3,6 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/components/providers'
 import TopBar from '@/components/layout/top-bar'
-import BottomNav from '@/components/layout/bottom-nav'
 import { Toaster } from 'sonner'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -84,11 +83,10 @@ export default function RootLayout({
         <Providers>
           <div className="flex min-h-screen flex-col">
             <TopBar />
-            <main className="flex-1 pb-32">
+            <main className="flex-1">
               {children}
             </main>
           </div>
-          <BottomNav />
           <Toaster richColors position="top-right" />
         </Providers>
       </body>
