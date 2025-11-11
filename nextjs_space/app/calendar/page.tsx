@@ -156,11 +156,18 @@ function CalendarPageContent() {
       const data = await res.json()
 
       if (!res.ok) {
-        toast.error(data.error || 'Failed to submit launch')
+        console.error('Launch submission error:', data)
+        toast.error(data.error || 'Failed to submit launch', {
+          duration: 10000,
+          description: data.details || 'Please check your payment transaction hash and try again'
+        })
         return
       }
 
-      toast.success(data.message || 'Launch submitted successfully!')
+      toast.success(data.message || 'Launch submitted successfully!', {
+        duration: 5000,
+        description: 'Your submission is pending admin approval'
+      })
       setSubmissionOpen(false)
       setFormData({
         projectName: '',
@@ -172,8 +179,12 @@ function CalendarPageContent() {
         paymentTxHash: ''
       })
       fetchLaunches()
-    } catch (error) {
-      toast.error('Failed to submit launch')
+    } catch (error: any) {
+      console.error('Submit error:', error)
+      toast.error('Failed to submit launch', {
+        duration: 10000,
+        description: error.message || 'Please check your connection and try again'
+      })
     } finally {
       setSubmitting(false)
     }

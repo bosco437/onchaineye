@@ -97,14 +97,21 @@ export async function POST(request: NextRequest) {
     }
     
     // Verify payment transaction on Solana
+    console.log('Verifying payment transaction:', paymentTxHash)
     const paymentVerified = await verifyPaymentTransaction(paymentTxHash)
     
     if (!paymentVerified) {
+      console.log('Payment verification failed for transaction:', paymentTxHash)
       return NextResponse.json(
-        { error: 'Payment transaction could not be verified. Please ensure you sent 0.2 SOL to the correct address and the transaction is confirmed.' },
+        { 
+          error: 'Payment transaction could not be verified', 
+          details: 'Please ensure you sent exactly 0.2 SOL to 9phCwKW1pf7K2TkccXPrN1uBp3pFjjprw3Fpqh34s63t and the transaction is confirmed on Solana blockchain. Wait a few seconds and try again if transaction just completed.'
+        },
         { status: 400 }
       )
     }
+    
+    console.log('Payment verified successfully for:', paymentTxHash)
     
     // Create launch submission
     const launch = await prisma.tokenLaunch.create({
@@ -161,21 +168,25 @@ async function verifyPaymentTransaction(txHash: string): Promise<boolean> {
       ? `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`
       : 'https://api.mainnet-beta.solana.com'
     
+    console.log('Connecting to Solana RPC...')
     const connection = new Connection(rpcUrl, 'confirmed')
     const expectedRecipient = '9phCwKW1pf7K2TkccXPrN1uBp3pFjjprw3Fpqh34s63t'
     const expectedAmount = 0.2 * 1e9 // 0.2 SOL in lamports
     
     // Get transaction details
+    console.log('Fetching transaction:', txHash)
     const tx = await connection.getTransaction(txHash, {
       maxSupportedTransactionVersion: 0
     })
     
     if (!tx || !tx.meta) {
+      console.log('Transaction not found or no metadata')
       return false
     }
     
     // Check if transaction was successful
     if (tx.meta.err) {
+      console.log('Transaction failed with error:', tx.meta.err)
       return false
     }
     
@@ -186,6 +197,7 @@ async function verifyPaymentTransaction(txHash: string): Promise<boolean> {
     )
     
     if (recipientIndex === -1) {
+      console.log('Expected recipient not found in transaction')
       return false
     }
     
@@ -194,10 +206,15 @@ async function verifyPaymentTransaction(txHash: string): Promise<boolean> {
     const postBalance = tx.meta.postBalances[recipientIndex]
     const received = postBalance - preBalance
     
+    console.log(`Payment verification: Expected ${expectedAmount} lamports, received ${received} lamports`)
+    
     // Allow small variance for fees (within 1%)
     const minAmount = expectedAmount * 0.99
     
-    return received >= minAmount
+    const isValid = received >= minAmount
+    console.log('Payment valid:', isValid)
+    
+    return isValid
   } catch (error) {
     console.error('Error verifying payment:', error)
     return false
