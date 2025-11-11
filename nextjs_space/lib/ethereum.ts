@@ -1,10 +1,8 @@
 
 import axios from 'axios';
 import { ethers } from 'ethers';
-import { Alchemy, Network } from 'alchemy-sdk';
 
 const EVM_API_KEY = process.env.EVM_API_KEY;
-const ALCHEMY_API_KEY = process.env.ALCHEMY_API_KEY;
 const MORALIS_API_KEY = process.env.MORALIS_API_KEY;
 const MORALIS_BASE_URL = 'https://deep-index.moralis.io/api/v2.2';
 
@@ -18,7 +16,6 @@ interface ChainConfig {
   rpcUrl: string;
   nativeCurrency: string;
   explorerUrl: string;
-  alchemyNetwork?: Network; // Alchemy network identifier
   moralisChainId?: string; // Moralis chain identifier (not used for Solana)
   isSolana?: boolean; // Flag to identify Solana chain
 }
@@ -28,20 +25,18 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     id: 'ethereum',
     name: 'Ethereum',
     apiUrl: 'https://api.etherscan.io/v2/api?chainid=1',
-    rpcUrl: `https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`,
+    rpcUrl: 'https://ethereum.publicnode.com',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://etherscan.io',
-    alchemyNetwork: Network.ETH_MAINNET,
     moralisChainId: '0x1',
   },
   base: {
     id: 'base',
     name: 'Base',
     apiUrl: 'https://api.etherscan.io/v2/api?chainid=8453',
-    rpcUrl: `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`,
+    rpcUrl: 'https://mainnet.base.org',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://basescan.org',
-    alchemyNetwork: Network.BASE_MAINNET,
     moralisChainId: '0x2105',
   },
   bnb: {
@@ -57,30 +52,27 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     id: 'optimism',
     name: 'Optimism',
     apiUrl: 'https://api.etherscan.io/v2/api?chainid=10',
-    rpcUrl: `https://opt-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`,
+    rpcUrl: 'https://mainnet.optimism.io',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://optimistic.etherscan.io',
-    alchemyNetwork: Network.OPT_MAINNET,
     moralisChainId: '0xa',
   },
   arbitrum: {
     id: 'arbitrum',
     name: 'Arbitrum One',
     apiUrl: 'https://api.etherscan.io/v2/api?chainid=42161',
-    rpcUrl: `https://arb-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`,
+    rpcUrl: 'https://arb1.arbitrum.io/rpc',
     nativeCurrency: 'ETH',
     explorerUrl: 'https://arbiscan.io',
-    alchemyNetwork: Network.ARB_MAINNET,
     moralisChainId: '0xa4b1',
   },
   polygon: {
     id: 'polygon',
     name: 'Polygon',
     apiUrl: 'https://api.etherscan.io/v2/api?chainid=137',
-    rpcUrl: `https://polygon-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`,
+    rpcUrl: 'https://polygon-rpc.com',
     nativeCurrency: 'MATIC',
     explorerUrl: 'https://polygonscan.com',
-    alchemyNetwork: Network.MATIC_MAINNET,
     moralisChainId: '0x89',
   },
   solana: {
@@ -93,21 +85,6 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
     isSolana: true,
   },
 };
-
-// Get Alchemy SDK instance for a specific chain
-function getAlchemy(chainId: ChainId = 'ethereum'): Alchemy | null {
-  const chainConfig = CHAIN_CONFIGS[chainId];
-  
-  // Return null for Solana or chains without Alchemy support
-  if (chainConfig.isSolana || !chainConfig.alchemyNetwork || !ALCHEMY_API_KEY) {
-    return null;
-  }
-  
-  return new Alchemy({
-    apiKey: ALCHEMY_API_KEY,
-    network: chainConfig.alchemyNetwork,
-  });
-}
 
 // Get provider for a specific chain
 function getProvider(chainId: ChainId = 'ethereum'): ethers.JsonRpcProvider {
@@ -188,30 +165,11 @@ export interface LiquidityMetrics {
 export async function getWalletBalance(address: string, chainId: ChainId = 'ethereum'): Promise<WalletBalance> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
-    const alchemy = getAlchemy(chainId);
     
-    // Try Alchemy API first (for supported chains)
-    if (alchemy) {
+    // Try Moralis API first
+    if (MORALIS_API_KEY && chainConfig.moralisChainId) {
       try {
-        console.log(`Fetching balance for ${address} on ${chainId} using Alchemy...`);
-        const balance = await alchemy.core.getBalance(address);
-        const balanceWei = balance.toString();
-        const balanceEth = ethers.formatEther(balanceWei);
-
-        return {
-          address,
-          balance: balanceWei,
-          balanceInEth: balanceEth,
-          chain: chainId,
-        };
-      } catch (alchemyError) {
-        console.log('Alchemy API error, falling back to Moralis:', alchemyError);
-      }
-    }
-    
-    // Try Moralis API as fallback
-    if (MORALIS_API_KEY) {
-      try {
+        console.log(`Fetching balance for ${address} on ${chainId} using Moralis...`);
         const response = await axios.get(`${MORALIS_BASE_URL}/${address}/balance`, {
           headers: {
             'X-API-Key': MORALIS_API_KEY,
@@ -355,68 +313,8 @@ export async function getWalletTransactions(
 export async function getTokenBalances(address: string, chainId: ChainId = 'ethereum'): Promise<any[]> {
   try {
     const chainConfig = CHAIN_CONFIGS[chainId];
-    const alchemy = getAlchemy(chainId);
     
-    // Try Alchemy API first for supported chains
-    if (alchemy) {
-      try {
-        console.log(`Fetching token balances for ${address} on ${chainId} using Alchemy...`);
-        
-        const balances = await alchemy.core.getTokenBalances(address);
-        console.log(`Alchemy returned ${balances.tokenBalances.length} token balances`);
-
-        if (balances.tokenBalances && balances.tokenBalances.length > 0) {
-          // Process tokens with metadata
-          const tokensWithMetadata = await Promise.all(
-            balances.tokenBalances
-              .filter(token => token.tokenBalance && token.tokenBalance !== '0x0')
-              .map(async (token: any) => {
-                try {
-                  // Get token metadata from Alchemy
-                  const metadata = await alchemy.core.getTokenMetadata(token.contractAddress);
-                  const decimals = metadata.decimals || 18;
-                  const balance = token.tokenBalance;
-                  const balanceNum = parseInt(balance, 16);
-                  const balanceFormatted = (balanceNum / Math.pow(10, decimals)).toFixed(6);
-
-                  // Try to get price from CoinGecko or other sources
-                  let usdValue = null;
-                  let price = null;
-
-                  return {
-                    contractAddress: token.contractAddress,
-                    name: metadata.name || 'Unknown Token',
-                    symbol: metadata.symbol || '???',
-                    decimals: decimals.toString(),
-                    balance: balanceNum.toString(),
-                    balanceFormatted: balanceFormatted,
-                    price: price,
-                    usdValue: usdValue,
-                    logo: metadata.logo || null,
-                    thumbnail: metadata.logo || null,
-                  };
-                } catch (metadataError) {
-                  console.error(`Error fetching metadata for ${token.contractAddress}:`, metadataError);
-                  return null;
-                }
-              })
-          );
-
-          // Filter out null values and tokens with zero balance
-          const validTokens = tokensWithMetadata.filter(token => token !== null && parseFloat(token.balanceFormatted) > 0);
-          console.log(`Returning ${validTokens.length} valid tokens with non-zero balance`);
-          
-          return validTokens;
-        }
-
-        return [];
-      } catch (alchemyError: any) {
-        console.error('Alchemy API error:', alchemyError.message);
-        console.log('Falling back to alternative methods...');
-      }
-    }
-    
-    // Try Moralis API as fallback (for chains not supported by Alchemy like BNB)
+    // Try Moralis API first
     if (MORALIS_API_KEY && chainConfig.moralisChainId) {
       try {
         console.log(`Fetching token balances for ${address} on ${chainId} using Moralis...`);
