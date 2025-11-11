@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { Calendar, Plus, Clock, ExternalLink, Bell, CheckCircle2, XCircle, Loader2 } from 'lucide-react'
+import { Calendar, Plus, Clock, ExternalLink, Bell, CheckCircle2, XCircle, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 
@@ -267,6 +267,30 @@ function CalendarPageContent() {
     }
   }
 
+  const handleDelete = async (launchId: string, projectName: string) => {
+    if (!confirm(`Are you sure you want to delete "${projectName}"? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      const res = await fetch(`/api/launches/${launchId}/approve`, {
+        method: 'DELETE'
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to delete launch')
+        return
+      }
+
+      toast.success(data.message)
+      fetchLaunches()
+    } catch (error) {
+      toast.error('Failed to delete launch')
+    }
+  }
+
   const LaunchCard = ({ launch }: { launch: TokenLaunch }) => {
     const launchDate = new Date(launch.launchDate)
     const isLaunched = launchDate < new Date()
@@ -349,6 +373,29 @@ function CalendarPageContent() {
                 >
                   <XCircle className="h-4 w-4 mr-1" />
                   Reject
+                </Button>
+                <Button 
+                  size="default" 
+                  variant="outline"
+                  className="border-red-500 text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
+                  onClick={() => handleDelete(launch.id, launch.projectName)}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  Delete
+                </Button>
+              </div>
+            )}
+
+            {session?.user?.role === 'ADMIN' && launch.status !== 'PENDING' && (
+              <div className="pt-2">
+                <Button 
+                  size="default" 
+                  variant="outline"
+                  className="border-red-500 text-red-500 hover:bg-red-50 dark:hover:bg-red-950 w-full"
+                  onClick={() => handleDelete(launch.id, launch.projectName)}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  Delete Event
                 </Button>
               </div>
             )}

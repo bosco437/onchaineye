@@ -97,3 +97,46 @@ export async function PATCH(
     )
   }
 }
+
+// DELETE /api/launches/[id]/approve - Admin delete launch
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    
+    if (!session?.user?.id || session.user.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Unauthorized. Admin access required.' },
+        { status: 403 }
+      )
+    }
+    
+    const launch = await prisma.tokenLaunch.findUnique({
+      where: { id: params.id }
+    })
+    
+    if (!launch) {
+      return NextResponse.json(
+        { error: 'Launch not found' },
+        { status: 404 }
+      )
+    }
+    
+    await prisma.tokenLaunch.delete({
+      where: { id: params.id }
+    })
+    
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Launch deleted successfully' 
+    })
+  } catch (error) {
+    console.error('Error deleting launch:', error)
+    return NextResponse.json(
+      { error: 'Failed to delete launch' },
+      { status: 500 }
+    )
+  }
+}
