@@ -40,19 +40,13 @@ export default function SideNav({ isOpen, onClose }: SideNavProps) {
   }, [isOpen, onClose]);
 
   const navItems = [
-    { href: '/dashboard', icon: Home, label: 'DASHBOARD' },
+    { href: '/dashboard', icon: Home, label: 'HOME' },
     { href: '/analyzer', icon: Search, label: 'ANALYZER' },
     { href: '/audit', icon: Shield, label: 'AUDIT' },
-    { href: '/wallet', icon: Wallet, label: 'TRACKER' },
+    { href: '/wallet', icon: Wallet, label: 'WALLET' },
     { href: '/calendar', icon: Calendar, label: 'CALENDAR' },
     { href: '/profile', icon: User, label: 'PROFILE' },
   ];
-
-  const handleClose = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onClose();
-  };
 
   return (
     <>
@@ -61,39 +55,39 @@ export default function SideNav({ isOpen, onClose }: SideNavProps) {
         className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
-        onClick={handleClose}
+        onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Side Drawer */}
       <nav
-        className={`fixed top-0 left-0 h-full w-56 bg-black border-r-2 border-terminal-white z-50 transform transition-transform duration-300 ease-out ${
+        className={`fixed top-0 left-0 h-full w-48 bg-black border-r border-terminal-white z-50 transform transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{
-          boxShadow: isOpen ? '0 0 40px rgba(240, 240, 240, 0.3)' : 'none',
+          boxShadow: isOpen ? '0 0 30px rgba(240, 240, 240, 0.2)' : 'none',
         }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-3 border-b-2 border-terminal-white">
-          <div className="flex items-center gap-1.5">
-            <div className="w-1.5 h-1.5 bg-terminal-white animate-pulse rounded-full" />
-            <span className="font-mono font-bold text-terminal-white text-sm">
+        <div className="flex items-center justify-between px-2.5 py-2.5 border-b border-terminal-white">
+          <div className="flex items-center gap-1">
+            <div className="w-1 h-1 bg-terminal-white animate-pulse rounded-full" />
+            <span className="font-mono font-bold text-terminal-white text-xs">
               ONCHAINEYE
             </span>
           </div>
           <button
-            onClick={handleClose}
-            className="text-terminal-white hover:bg-terminal-white hover:text-black rounded p-1.5 transition-all"
-            aria-label="Close navigation"
+            onClick={() => onClose()}
+            className="text-terminal-white hover:bg-terminal-white hover:text-black rounded p-1 transition-all"
+            aria-label="Close"
             type="button"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* Navigation Items */}
-        <div className="flex flex-col p-2 gap-1">
+        <div className="flex flex-col p-1.5 gap-0.5">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
@@ -102,17 +96,17 @@ export default function SideNav({ isOpen, onClose }: SideNavProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={handleClose}
-                className={`flex items-center gap-3 px-3 py-3 rounded font-mono font-bold text-xs transition-all ${
+                onClick={onClose}
+                className={`flex items-center gap-2 px-2 py-2.5 rounded font-mono font-bold text-[10px] transition-all ${
                   isActive
-                    ? 'bg-terminal-white text-black shadow-terminal-glow'
-                    : 'text-terminal-white hover:bg-terminal-white-dark hover:text-black border border-transparent hover:border-terminal-white'
+                    ? 'bg-terminal-white text-black'
+                    : 'text-terminal-white hover:bg-terminal-white/10 border border-transparent hover:border-terminal-white/50'
                 }`}
               >
-                <Icon className="h-5 w-5 flex-shrink-0" />
+                <Icon className="h-4 w-4 flex-shrink-0" />
                 <span>{item.label}</span>
                 {isActive && (
-                  <span className="ml-auto text-xs">{'>'}</span>
+                  <span className="ml-auto text-[10px]">{'>'}</span>
                 )}
               </Link>
             );
@@ -120,13 +114,13 @@ export default function SideNav({ isOpen, onClose }: SideNavProps) {
         </div>
 
         {/* Footer */}
-        <div className="absolute bottom-0 left-0 right-0 p-3 border-t-2 border-terminal-white">
-          <div className="font-mono text-[10px] text-terminal-white-dark space-y-0.5">
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" />
-              <span>ONLINE</span>
+        <div className="absolute bottom-0 left-0 right-0 px-2.5 py-2 border-t border-terminal-white">
+          <div className="font-mono text-[9px] text-terminal-white-dark space-y-0.5">
+            <div className="flex items-center gap-1">
+              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse flex-shrink-0" />
+              <span className="text-[8px]">ONLINE</span>
             </div>
-            <div className="text-[9px] opacity-60 truncate">
+            <div className="text-[8px] opacity-50 truncate">
               {session?.user?.email}
             </div>
           </div>
