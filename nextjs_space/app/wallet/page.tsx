@@ -296,7 +296,7 @@ function WalletPageContent() {
                     onClick={() => loadWatchlistWallet(item)}
                   >
                     <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1 h-12 text-base border-2">
+                      <div className="flex-1">
                         <p className="font-semibold mb-1">{item.name || 'Wallet'}</p>
                         <p className="text-xs font-mono text-muted-foreground">
                           {truncateAddress(item.address)}
@@ -592,31 +592,29 @@ function WalletPageContent() {
                             key={token.contractAddress}
                             className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                           >
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1 h-12 text-base border-2">
-                                <div className="flex items-center gap-3 mb-2">
-                                  <div>
-                                    <p className="font-semibold">{token.name}</p>
-                                    <p className="text-sm text-muted-foreground">{token.symbol}</p>
-                                  </div>
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1 min-w-0">
+                                <div className="mb-3">
+                                  <p className="font-semibold text-lg mb-1">{token.name}</p>
+                                  <p className="text-sm text-muted-foreground mb-2">{token.symbol}</p>
+                                  <p className="text-xs font-mono text-muted-foreground">
+                                    {truncateAddress(token.contractAddress)}
+                                  </p>
                                 </div>
-                                <p className="text-xs font-mono text-muted-foreground mb-3">
-                                  {truncateAddress(token.contractAddress)}
-                                </p>
                                 {token.balanceFormatted && (
-                                  <div className="space-y-1">
+                                  <div className="space-y-2">
                                     <div className="flex items-baseline gap-2">
-                                      <p className="text-lg font-semibold">
+                                      <p className="text-xl font-bold">
                                         {parseFloat(token.balanceFormatted).toLocaleString()} {token.symbol}
                                       </p>
                                     </div>
                                     {token.usdValue && (
                                       <div className="flex items-baseline gap-2">
-                                        <p className="text-base text-muted-foreground">
-                                          ${parseFloat(token.usdValue).toLocaleString()}
+                                        <p className="text-lg font-semibold text-green-600 dark:text-green-400">
+                                          ${parseFloat(token.usdValue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </p>
                                         {token.price && (
-                                          <p className="text-xs text-muted-foreground">
+                                          <p className="text-sm text-muted-foreground">
                                             @ ${parseFloat(token.price).toFixed(6)}
                                           </p>
                                         )}
@@ -625,7 +623,7 @@ function WalletPageContent() {
                                   </div>
                                 )}
                               </div>
-                              <div className="flex gap-2">
+                              <div className="flex flex-col gap-2 flex-shrink-0">
                                 <Button
                                   variant="ghost"
                                   size="default"
