@@ -8,10 +8,10 @@ import { LogOut, Terminal, User } from 'lucide-react';
 import { TransactionAlerts } from '@/components/transaction-alerts';
 
 export default function TopBar() {
-  const { data: session } = useSession() || {};
+  const { data: session, status } = useSession() || {};
 
   // Only show top bar for authenticated users
-  if (!session?.user) {
+  if (status === 'loading' || status === 'unauthenticated' || !session?.user) {
     return null;
   }
 

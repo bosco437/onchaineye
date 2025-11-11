@@ -8,10 +8,10 @@ import { Search, Shield, Wallet, Calendar, User } from 'lucide-react';
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { data: session } = useSession() || {};
+  const { data: session, status } = useSession() || {};
 
   // Only show bottom nav for authenticated users
-  if (!session?.user) {
+  if (status === 'loading' || status === 'unauthenticated' || !session?.user) {
     return null;
   }
 
