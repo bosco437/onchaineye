@@ -142,19 +142,24 @@ model TokenLaunch {
   status          LaunchStatus  @default(PENDING)
   
   // Required fields
-  tokenName       String
-  symbol          String
-  launchDate      DateTime
+  projectName     String        @default("")
+  twitterUrl      String?       // X/Twitter link
+  telegramUrl     String?       // Telegram community link
   chain           Chain
+  launchDate      DateTime      // Date and time of launch
   
-  // Optional fields
-  websiteUrl      String?
-  twitterUrl      String?
-  telegramUrl     String?
-  discordUrl      String?
-  logoUrl         String?       // Cloud storage path
-  description     String?       @db.Text
-  contractAddress String?       // Filled after launch
+  // Payment verification
+  paymentTxHash   String        @default("")  // Solana transaction hash for 0.2 SOL payment
+  paymentVerified Boolean       @default(false)
+  
+  // Post-launch fields (filled 5 mins after launch)
+  contractAddress String?       // Token contract address (added by user after launch)
+  ticker          String?       // Token ticker/symbol (added by user after launch)
+  contractUpdatedAt DateTime?   // When contract details were added
+  
+  // Notification tracking
+  notificationSent Boolean      @default(false)
+  notifiedAt      DateTime?
   
   // Admin fields
   approvedBy      String?
@@ -166,6 +171,8 @@ model TokenLaunch {
   
   user            User          @relation(fields: [submittedBy], references: [id])
   
+  @@index([launchDate, status])
+  @@index([submittedBy, status])
   @@map("token_launches")
 }
 

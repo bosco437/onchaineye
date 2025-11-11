@@ -1,78 +1,628 @@
-'use client';
+'use client'
 
-import Link from 'next/link'
+import { useState, useEffect } from 'react'
+import { useSession } from 'next-auth/react'
 import { ProtectedRoute } from '@/components/protected-route'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Calendar, ArrowLeft } from 'lucide-react'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Badge } from '@/components/ui/badge'
+import { Calendar, Plus, Clock, ExternalLink, Bell, CheckCircle2, XCircle, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { format } from 'date-fns'
+
+interface TokenLaunch {
+  id: string
+  projectName: string
+  twitterUrl: string
+  telegramUrl: string
+  chain: string
+  launchDate: string
+  contractAddress?: string
+  ticker?: string
+  status: string
+  paymentVerified: boolean
+  notificationSent: boolean
+  user?: {
+    name: string
+    email: string
+  }
+}
 
 function CalendarPageContent() {
+  const { data: session } = useSession() || {}
+  const [upcomingLaunches, setUpcomingLaunches] = useState<TokenLaunch[]>([])
+  const [launchedTokens, setLaunchedTokens] = useState<TokenLaunch[]>([])
+  const [pendingApprovals, setPendingApprovals] = useState<TokenLaunch[]>([])
+  const [mySubmissions, setMySubmissions] = useState<TokenLaunch[]>([])
+  const [loading, setLoading] = useState(true)
+  const [submissionOpen, setSubmissionOpen] = useState(false)
+  const [contractUpdateOpen, setContractUpdateOpen] = useState(false)
+  const [selectedLaunch, setSelectedLaunch] = useState<TokenLaunch | null>(null)
+  const [notifications, setNotifications] = useState<any[]>([])
+
+  // Form states
+  const [submitting, setSubmitting] = useState(false)
+  const [formData, setFormData] = useState({
+    projectName: '',
+    twitterUrl: '',
+    telegramUrl: '',
+    chain: 'SOLANA',
+    launchDate: '',
+    launchTime: '',
+    paymentTxHash: ''
+  })
+
+  // Contract update form
+  const [contractData, setContractData] = useState({
+    contractAddress: '',
+    ticker: ''
+  })
+
+  useEffect(() => {
+    fetchLaunches()
+    checkNotifications()
+    
+    // Poll for notifications every 5 minutes
+    const interval = setInterval(checkNotifications, 5 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const fetchLaunches = async () => {
+    try {
+      setLoading(true)
+      
+      const [upcomingRes, launchedRes, mySubsRes, pendingRes] = await Promise.all([
+        fetch('/api/launches?status=upcoming'),
+        fetch('/api/launches?status=launched'),
+        fetch('/api/launches?mySubmissions=true'),
+        session?.user?.role === 'ADMIN' 
+          ? fetch('/api/launches?status=pending')
+          : Promise.resolve({ json: async () => ({ launches: [] }) })
+      ])
+
+      const [upcoming, launched, mySubs, pending] = await Promise.all([
+        upcomingRes.json(),
+        launchedRes.json(),
+        mySubsRes.json(),
+        pendingRes.json()
+      ])
+
+      setUpcomingLaunches(upcoming.launches || [])
+      setLaunchedTokens(launched.launches || [])
+      setMySubmissions(mySubs.launches || [])
+      setPendingApprovals(pending.launches || [])
+    } catch (error) {
+      console.error('Error fetching launches:', error)
+      toast.error('Failed to load launches')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const checkNotifications = async () => {
+    try {
+      const res = await fetch('/api/launches/notifications')
+      if (res.ok) {
+        const data = await res.json()
+        if (data.notifications && data.notifications.length > 0) {
+          setNotifications(data.notifications)
+          data.notifications.forEach((notif: any) => {
+            toast.info(`Your ${notif.projectName} launch is ready! Please add contract details.`, {
+              duration: 10000,
+              action: {
+                label: 'Add Details',
+                onClick: () => {
+                  setSelectedLaunch(notif)
+                  setContractUpdateOpen(true)
+                }
+              }
+            })
+          })
+        }
+      }
+    } catch (error) {
+      console.error('Error checking notifications:', error)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!formData.projectName || !formData.twitterUrl || !formData.telegramUrl || 
+        !formData.launchDate || !formData.launchTime || !formData.paymentTxHash) {
+      toast.error('Please fill in all fields')
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      const launchDateTime = new Date(`${formData.launchDate}T${formData.launchTime}`)
+      
+      const res = await fetch('/api/launches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          launchDate: launchDateTime.toISOString()
+        })
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to submit launch')
+        return
+      }
+
+      toast.success(data.message || 'Launch submitted successfully!')
+      setSubmissionOpen(false)
+      setFormData({
+        projectName: '',
+        twitterUrl: '',
+        telegramUrl: '',
+        chain: 'SOLANA',
+        launchDate: '',
+        launchTime: '',
+        paymentTxHash: ''
+      })
+      fetchLaunches()
+    } catch (error) {
+      toast.error('Failed to submit launch')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleContractUpdate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!selectedLaunch || !contractData.contractAddress || !contractData.ticker) {
+      toast.error('Please provide contract address and ticker')
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      const res = await fetch(`/api/launches/${selectedLaunch.id}/contract`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contractData)
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to update contract')
+        return
+      }
+
+      toast.success('Contract details updated successfully!')
+      setContractUpdateOpen(false)
+      setContractData({ contractAddress: '', ticker: '' })
+      setSelectedLaunch(null)
+      fetchLaunches()
+    } catch (error) {
+      toast.error('Failed to update contract')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleApproval = async (launchId: string, action: 'approve' | 'reject') => {
+    try {
+      const res = await fetch(`/api/launches/${launchId}/approve`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to update launch')
+        return
+      }
+
+      toast.success(data.message)
+      fetchLaunches()
+    } catch (error) {
+      toast.error('Failed to update launch')
+    }
+  }
+
+  const LaunchCard = ({ launch }: { launch: TokenLaunch }) => {
+    const launchDate = new Date(launch.launchDate)
+    const isLaunched = launchDate < new Date()
+    
+    return (
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between">
+            <div>
+              <CardTitle className="text-xl">{launch.projectName}</CardTitle>
+              <CardDescription className="flex items-center gap-2 mt-2">
+                <Badge variant="outline">{launch.chain}</Badge>
+                {launch.status === 'PENDING' && <Badge variant="secondary">Pending Approval</Badge>}
+                {launch.status === 'REJECTED' && <Badge variant="destructive">Rejected</Badge>}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Clock className="h-4 w-4" />
+              {format(launchDate, 'MMM dd, yyyy HH:mm')}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              {launch.twitterUrl && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={launch.twitterUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-4 w-4 mr-1" />
+                    Twitter
+                  </a>
+                </Button>
+              )}
+              {launch.telegramUrl && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={launch.telegramUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-4 w-4 mr-1" />
+                    Telegram
+                  </a>
+                </Button>
+              )}
+            </div>
+            
+            {launch.contractAddress && launch.ticker && (
+              <div className="p-3 bg-muted rounded-lg space-y-1">
+                <p className="text-sm font-medium">Contract Details:</p>
+                <p className="text-xs font-mono">{launch.contractAddress}</p>
+                <p className="text-sm">Ticker: <strong>{launch.ticker}</strong></p>
+              </div>
+            )}
+
+            {isLaunched && !launch.contractAddress && launch.status === 'APPROVED' && 
+             session?.user?.id === launch.user?.email && (
+              <Button 
+                size="sm" 
+                onClick={() => {
+                  setSelectedLaunch(launch)
+                  setContractUpdateOpen(true)
+                }}
+              >
+                <Bell className="h-4 w-4 mr-2" />
+                Add Contract Details
+              </Button>
+            )}
+
+            {session?.user?.role === 'ADMIN' && launch.status === 'PENDING' && (
+              <div className="flex gap-2 pt-2">
+                <Button 
+                  size="sm" 
+                  variant="default"
+                  onClick={() => handleApproval(launch.id, 'approve')}
+                >
+                  <CheckCircle2 className="h-4 w-4 mr-1" />
+                  Approve
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="destructive"
+                  onClick={() => handleApproval(launch.id, 'reject')}
+                >
+                  <XCircle className="h-4 w-4 mr-1" />
+                  Reject
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
       <div className="space-y-8">
-        <div className="flex items-center space-x-4">
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Home
-            </Link>
-          </Button>
-        </div>
-
-        <div className="text-center space-y-4">
-          <div className="flex justify-center">
-            <div className="p-4 rounded-full bg-gradient-to-r from-orange-500 to-red-500">
-              <Calendar className="h-12 w-12 text-white" />
-            </div>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold flex items-center gap-3">
+              <Calendar className="h-8 w-8" />
+              Launch Calendar
+            </h1>
+            <p className="text-muted-foreground mt-2">
+              Track upcoming token launches and submit your own
+            </p>
           </div>
-          <h1 className="text-4xl font-bold">Launch Calendar</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Stay updated with upcoming token launches, ICOs, and project milestones.
-          </p>
+          
+          <Dialog open={submissionOpen} onOpenChange={setSubmissionOpen}>
+            <DialogTrigger asChild>
+              <Button size="lg">
+                <Plus className="h-5 w-5 mr-2" />
+                List Coin
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Submit Token Launch</DialogTitle>
+                <DialogDescription>
+                  Fill in the details below and pay 0.2 SOL to list your token launch
+                </DialogDescription>
+              </DialogHeader>
+              
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="projectName">Project Name *</Label>
+                  <Input
+                    id="projectName"
+                    value={formData.projectName}
+                    onChange={(e) => setFormData({ ...formData, projectName: e.target.value })}
+                    placeholder="Enter project name"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="twitterUrl">Twitter/X Link *</Label>
+                  <Input
+                    id="twitterUrl"
+                    type="url"
+                    value={formData.twitterUrl}
+                    onChange={(e) => setFormData({ ...formData, twitterUrl: e.target.value })}
+                    placeholder="https://twitter.com/your-project"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="telegramUrl">Telegram Community Link *</Label>
+                  <Input
+                    id="telegramUrl"
+                    type="url"
+                    value={formData.telegramUrl}
+                    onChange={(e) => setFormData({ ...formData, telegramUrl: e.target.value })}
+                    placeholder="https://t.me/your-community"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="chain">Blockchain *</Label>
+                  <Select value={formData.chain} onValueChange={(value) => setFormData({ ...formData, chain: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select blockchain" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ETHEREUM">Ethereum</SelectItem>
+                      <SelectItem value="BSC">BNB Chain</SelectItem>
+                      <SelectItem value="BASE">Base</SelectItem>
+                      <SelectItem value="SOLANA">Solana</SelectItem>
+                      <SelectItem value="ARBITRUM">Arbitrum</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="launchDate">Launch Date *</Label>
+                    <Input
+                      id="launchDate"
+                      type="date"
+                      value={formData.launchDate}
+                      onChange={(e) => setFormData({ ...formData, launchDate: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="launchTime">Launch Time *</Label>
+                    <Input
+                      id="launchTime"
+                      type="time"
+                      value={formData.launchTime}
+                      onChange={(e) => setFormData({ ...formData, launchTime: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="p-4 bg-yellow-50 dark:bg-yellow-950 rounded-lg border border-yellow-200 dark:border-yellow-800">
+                  <p className="text-sm font-medium mb-2">Payment Required: 0.2 SOL</p>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Send 0.2 SOL to the following address:
+                  </p>
+                  <code className="block p-2 bg-background rounded text-xs font-mono break-all">
+                    9phCwKW1pf7K2TkccXPrN1uBp3pFjjprw3Fpqh34s63t
+                  </code>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="paymentTxHash">Payment Transaction Hash *</Label>
+                  <Input
+                    id="paymentTxHash"
+                    value={formData.paymentTxHash}
+                    onChange={(e) => setFormData({ ...formData, paymentTxHash: e.target.value })}
+                    placeholder="Enter your Solana transaction hash"
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Paste the transaction hash after sending 0.2 SOL
+                  </p>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button type="button" variant="outline" onClick={() => setSubmissionOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={submitting}>
+                    {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    Submit for Approval
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
 
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader>
-            <CardTitle>Coming Soon</CardTitle>
-            <CardDescription>
-              The Launch Calendar feature is currently under development.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <p className="text-muted-foreground">
-                This feature will provide:
-              </p>
-              <ul className="list-disc list-inside space-y-2 text-sm">
-                <li>Upcoming token launch tracking</li>
-                <li>ICO and IDO calendar</li>
-                <li>Project milestone alerts</li>
-                <li>Multi-chain launch support</li>
-                <li>Community submissions</li>
-                <li>Admin verification system</li>
-                <li>Launch notifications</li>
-                <li>Calendar and table views</li>
-              </ul>
-              <div className="pt-4">
-                <Button asChild>
-                  <Link href="/auth/register">
-                    Get Notified When Available
-                  </Link>
-                </Button>
+        <Tabs defaultValue="upcoming" className="w-full">
+          <TabsList className="grid w-full max-w-md grid-cols-4">
+            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+            <TabsTrigger value="launched">Launched</TabsTrigger>
+            <TabsTrigger value="my-submissions">My Submissions</TabsTrigger>
+            {session?.user?.role === 'ADMIN' && (
+              <TabsTrigger value="pending">
+                Pending ({pendingApprovals.length})
+              </TabsTrigger>
+            )}
+          </TabsList>
+
+          <TabsContent value="upcoming" className="mt-6">
+            {loading ? (
+              <div className="text-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto" />
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            ) : upcomingLaunches.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <p className="text-muted-foreground">No upcoming launches yet</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {upcomingLaunches.map((launch) => (
+                  <LaunchCard key={launch.id} launch={launch} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="launched" className="mt-6">
+            {loading ? (
+              <div className="text-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+              </div>
+            ) : launchedTokens.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <p className="text-muted-foreground">No launched tokens yet</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {launchedTokens.map((launch) => (
+                  <LaunchCard key={launch.id} launch={launch} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="my-submissions" className="mt-6">
+            {loading ? (
+              <div className="text-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+              </div>
+            ) : mySubmissions.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <p className="text-muted-foreground">You haven't submitted any launches yet</p>
+                  <Button className="mt-4" onClick={() => setSubmissionOpen(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Submit Your First Launch
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {mySubmissions.map((launch) => (
+                  <LaunchCard key={launch.id} launch={launch} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {session?.user?.role === 'ADMIN' && (
+            <TabsContent value="pending" className="mt-6">
+              {loading ? (
+                <div className="text-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+                </div>
+              ) : pendingApprovals.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <p className="text-muted-foreground">No pending approvals</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {pendingApprovals.map((launch) => (
+                    <LaunchCard key={launch.id} launch={launch} />
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+          )}
+        </Tabs>
       </div>
+
+      {/* Contract Update Dialog */}
+      <Dialog open={contractUpdateOpen} onOpenChange={setContractUpdateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Contract Details</DialogTitle>
+            <DialogDescription>
+              Your token has launched! Please add the contract address and ticker.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleContractUpdate} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="contractAddress">Contract Address *</Label>
+              <Input
+                id="contractAddress"
+                value={contractData.contractAddress}
+                onChange={(e) => setContractData({ ...contractData, contractAddress: e.target.value })}
+                placeholder="Enter contract address"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="ticker">Token Ticker/Symbol *</Label>
+              <Input
+                id="ticker"
+                value={contractData.ticker}
+                onChange={(e) => setContractData({ ...contractData, ticker: e.target.value })}
+                placeholder="e.g., BTC, ETH"
+                required
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button type="button" variant="outline" onClick={() => setContractUpdateOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Update Contract
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
-
 
 export default function CalendarPage() {
   return (
     <ProtectedRoute>
       <CalendarPageContent />
     </ProtectedRoute>
-  );
+  )
 }
