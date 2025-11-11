@@ -4,6 +4,8 @@
  * Sends notifications to users via Telegram
  */
 
+import { prisma } from './db';
+
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
 
@@ -14,7 +16,7 @@ export interface TelegramNotification {
 }
 
 /**
- * Get chat ID from Telegram username
+ * Get chat ID from database or Telegram API
  * Note: This requires the user to have started a conversation with the bot first
  */
 async function getChatId(username: string): Promise<string | null> {
@@ -22,32 +24,23 @@ async function getChatId(username: string): Promise<string | null> {
     // Remove @ if present
     const cleanUsername = username.startsWith('@') ? username.slice(1) : username;
     
-    // Get updates to find the chat ID for this username
-    const response = await fetch(
-      `${TELEGRAM_API_BASE}/bot${TELEGRAM_BOT_TOKEN}/getUpdates`
-    );
-    
-    if (!response.ok) {
-      console.error('Failed to get Telegram updates:', await response.text());
-      return null;
-    }
-    
-    const data = await response.json();
-    
-    if (!data.ok || !data.result) {
-      console.error('Invalid Telegram API response:', data);
-      return null;
-    }
-    
-    // Find the user's chat ID by matching username
-    for (const update of data.result) {
-      const message = update.message || update.channel_post;
-      if (message?.from?.username?.toLowerCase() === cleanUsername.toLowerCase()) {
-        return message.chat.id.toString();
-      }
+    // First, try to get chat ID from database
+    const user = await prisma.user.findFirst({
+      where: {
+        telegramUsername: cleanUsername,
+      },
+      select: {
+        telegramChatId: true,
+      },
+    });
+
+    if (user?.telegramChatId) {
+      console.log(`Found chat ID in database for @${cleanUsername}`);
+      return user.telegramChatId;
     }
     
     console.log(`Chat ID not found for username: ${cleanUsername}`);
+    console.log('User must start a conversation with the bot by sending /start');
     return null;
   } catch (error) {
     console.error('Error getting chat ID:', error);
