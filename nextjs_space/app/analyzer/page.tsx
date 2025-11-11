@@ -195,40 +195,35 @@ function AnalyzerPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-terminal-black text-terminal-green pb-24">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-primary/10 rounded-lg">
-              <TrendingUp className="h-6 w-6 text-primary" />
-            </div>
+        <div className="mb-8 border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
+          <div className="flex items-center gap-3">
+            <TrendingUp className="h-6 w-6 text-terminal-green animate-pulse" />
             <div>
-              <h1 className="text-3xl font-bold">Token Analyzer</h1>
-              <p className="text-muted-foreground">Analyze tokens across Ethereum, Base, BNB Chain, Optimism, Arbitrum, and Polygon</p>
+              <h1 className="text-3xl font-bold font-mono tracking-wider">{'>'} TOKEN ANALYZER</h1>
+              <p className="text-terminal-green-dark text-sm font-mono mt-1">Multi-chain token intelligence system</p>
             </div>
           </div>
         </div>
 
-        {/* Search Section - ENHANCED WITH LARGER INPUT */}
+        {/* Search Section */}
         <Card 
-          className="mb-8 border-2 bg-background/95 backdrop-blur-xl shadow-2xl"
-          style={{
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
-          }}
+          className="mb-8 border-2 border-terminal-green bg-black/50 shadow-terminal-glow backdrop-blur-sm"
         >
           <CardHeader className="space-y-4 pb-6">
-            <div className="text-center space-y-3">
-              <CardTitle className="text-3xl font-bold">Analyze Token</CardTitle>
-              <CardDescription className="text-base">
-                Enter a token contract address to view detailed information including holder distribution, risk analysis, price, and liquidity metrics
+            <div className="space-y-3">
+              <CardTitle className="text-2xl font-bold font-mono text-terminal-green">{'>'} TOKEN ANALYSIS</CardTitle>
+              <CardDescription className="text-base text-terminal-green-dark font-mono">
+                Query blockchain for token metrics and risk assessment
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-6 pb-8">
             <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground">Select Chain</label>
+                <label className="text-sm font-semibold text-terminal-green font-mono">{'>'} SELECT_CHAIN:</label>
                 <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
                   <SelectTrigger className="w-full h-14 text-base border-2">
                     <SelectValue placeholder="Select Chain" />
@@ -243,14 +238,14 @@ function AnalyzerPageContent() {
                 </Select>
               </div>
               
-              {/* LARGE CONTRACT ADDRESS INPUT */}
+              {/* CONTRACT ADDRESS INPUT */}
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground">Contract Address</label>
+                <label className="text-sm font-semibold text-terminal-green font-mono">{'>'} CONTRACT_ADDRESS:</label>
                 <Textarea
-                  placeholder="Paste token contract address here (0x...)"
+                  placeholder="0x..."
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="min-h-[120px] text-base font-mono resize-none border-2"
+                  className="min-h-[120px] text-base font-mono resize-none border-2 border-terminal-green bg-black text-terminal-green focus:shadow-terminal-glow-sm"
                   onKeyPress={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -263,16 +258,16 @@ function AnalyzerPageContent() {
               <Button 
                 onClick={handleSearch} 
                 disabled={loading}
-                className="w-full h-14 text-base font-semibold"
+                className="w-full h-14 text-base font-bold bg-terminal-green text-black hover:bg-terminal-green-light border-2 border-terminal-green shadow-terminal-glow-sm font-mono"
                 size="lg"
               >
                 <Search className="h-5 w-5 mr-2" />
-                {loading ? 'Analyzing Token...' : 'Analyze Token'}
+                {loading ? 'ANALYZING...' : 'EXECUTE ANALYSIS'}
               </Button>
               
               {error && (
                 <div className="space-y-3">
-                  <div className="p-4 bg-destructive/10 border-2 border-destructive/20 rounded-lg">
+                  <div className="p-4 bg-red-950 border-2 border-red-500 rounded">
                     <p className="text-sm text-destructive font-medium">{error}</p>
                   </div>
                   

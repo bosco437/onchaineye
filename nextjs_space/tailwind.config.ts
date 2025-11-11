@@ -60,6 +60,15 @@ const config: Config = {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
+        // Retro terminal colors
+        terminal: {
+          black: '#000000',
+          green: '#00ff00',
+          'green-dark': '#00aa00',
+          'green-darker': '#007700',
+          'green-light': '#66ff66',
+          'green-glow': '#00ff0044',
+        },
       },
       keyframes: {
         'accordion-down': {
@@ -78,10 +87,30 @@ const config: Config = {
             height: '0',
           },
         },
+        'terminal-blink': {
+          '0%, 50%': { opacity: '1' },
+          '51%, 100%': { opacity: '0' },
+        },
+        'terminal-flicker': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.97' },
+        },
+        'scan-line': {
+          '0%': { transform: 'translateY(-100%)' },
+          '100%': { transform: 'translateY(100vh)' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'terminal-blink': 'terminal-blink 1s step-end infinite',
+        'terminal-flicker': 'terminal-flicker 0.15s infinite',
+        'scan-line': 'scan-line 8s linear infinite',
+      },
+      boxShadow: {
+        'terminal-glow': '0 0 5px #00ff00, 0 0 10px #00ff00, 0 0 15px #00ff00',
+        'terminal-glow-sm': '0 0 3px #00ff00, 0 0 6px #00ff00',
+        'terminal-glow-lg': '0 0 10px #00ff00, 0 0 20px #00ff00, 0 0 30px #00ff00',
       },
     },
   },

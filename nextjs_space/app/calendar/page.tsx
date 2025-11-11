@@ -406,24 +406,24 @@ function CalendarPageContent() {
   }
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-8">
+    <div className="container mx-auto max-w-7xl px-4 py-8 pb-24 bg-terminal-black text-terminal-green min-h-screen">
       <div className="space-y-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
           <div>
-            <h1 className="text-4xl font-bold flex items-center gap-3">
-              <Calendar className="h-8 w-8" />
-              Launch Calendar
+            <h1 className="text-4xl font-bold flex items-center gap-3 font-mono tracking-wider">
+              <Calendar className="h-8 w-8 text-terminal-green animate-pulse" />
+              {'>'} LAUNCH CALENDAR
             </h1>
-            <p className="text-muted-foreground mt-2">
-              Track upcoming token launches and submit your own
+            <p className="text-terminal-green-dark mt-2 font-mono text-sm">
+              Token deployment schedule and submissions
             </p>
           </div>
           
           <Dialog open={submissionOpen} onOpenChange={setSubmissionOpen}>
             <DialogTrigger asChild>
-              <Button size="lg">
+              <Button size="lg" className="bg-terminal-green text-black hover:bg-terminal-green-light border-2 border-terminal-green shadow-terminal-glow-sm font-mono font-bold">
                 <Plus className="h-5 w-5 mr-2" />
-                List Coin
+                LIST COIN
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

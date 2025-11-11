@@ -102,35 +102,35 @@ function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-8 px-4">
+    <div className="min-h-screen bg-terminal-black text-terminal-green py-8 px-4 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
           <div>
-            <h1 className="text-3xl font-bold text-white flex items-center gap-2">
-              <User className="h-8 w-8 text-primary" />
-              My Profile
+            <h1 className="text-3xl font-bold font-mono tracking-wider flex items-center gap-2">
+              <User className="h-8 w-8 text-terminal-green animate-pulse" />
+              {'>'} USER PROFILE
             </h1>
-            <p className="text-slate-400 mt-1">
-              Manage your account settings and notification preferences
+            <p className="text-terminal-green-dark mt-1 font-mono text-sm">
+              Account settings and notification configuration
             </p>
           </div>
           {profile?.role === 'ADMIN' && (
-            <Badge variant="default" className="px-3 py-1">
-              Admin
+            <Badge variant="default" className="px-3 py-1 bg-terminal-green text-black font-mono font-bold">
+              ADMIN
             </Badge>
           )}
         </div>
 
         {/* Account Information */}
-        <Card className="border-slate-700 bg-slate-800/50 backdrop-blur">
+        <Card className="border-2 border-terminal-green-dark bg-black/50 backdrop-blur">
           <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
-              <User className="h-5 w-5 text-primary" />
-              Account Information
+            <CardTitle className="text-terminal-green font-mono flex items-center gap-2">
+              <User className="h-5 w-5 text-terminal-green" />
+              {'>'} ACCOUNT_INFO
             </CardTitle>
-            <CardDescription>
-              Your basic account details
+            <CardDescription className="text-terminal-green-dark font-mono text-xs">
+              User credentials
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

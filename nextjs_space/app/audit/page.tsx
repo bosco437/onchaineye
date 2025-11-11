@@ -116,18 +116,16 @@ function AuditPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-terminal-black text-terminal-green pb-24">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-primary/10 rounded-lg">
-              <Shield className="h-6 w-6 text-primary" />
-            </div>
+        <div className="mb-8 border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
+          <div className="flex items-center gap-3">
+            <Shield className="h-6 w-6 text-terminal-green animate-pulse" />
             <div>
-              <h1 className="text-3xl font-bold">Smart Contract Audit</h1>
-              <p className="text-muted-foreground">
-                Analyze smart contracts for vulnerabilities and security risks
+              <h1 className="text-3xl font-bold font-mono tracking-wider">{'>'} SECURITY AUDIT</h1>
+              <p className="text-terminal-green-dark text-sm font-mono mt-1">
+                Smart contract vulnerability scanner
               </p>
             </div>
           </div>
@@ -136,16 +134,13 @@ function AuditPageContent() {
         {/* Search Section */}
         <div className="mb-8">
           <Card 
-            className="bg-background/95 backdrop-blur-xl border-2 shadow-2xl"
-            style={{
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
-            }}
+            className="border-2 border-terminal-green bg-black/50 shadow-terminal-glow backdrop-blur-sm"
           >
             <CardHeader className="space-y-4 pb-6">
-              <div className="text-center space-y-3">
-                <CardTitle className="text-3xl font-bold">Analyze Contract</CardTitle>
-                <CardDescription className="text-base">
-                  Enter a verified contract address to perform a security audit
+              <div className="space-y-3">
+                <CardTitle className="text-2xl font-bold font-mono text-terminal-green">{'>'} CONTRACT ANALYSIS</CardTitle>
+                <CardDescription className="text-base text-terminal-green-dark font-mono">
+                  Execute security audit on verified contract
                 </CardDescription>
               </div>
             </CardHeader>
@@ -166,20 +161,20 @@ function AuditPageContent() {
                   </Select>
                   <Input
                     type="text"
-                    placeholder="0x... (Contract address)"
+                    placeholder="0x..."
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleAnalyze()}
-                    className="h-14 text-base border-2"
+                    className="h-14 text-base border-2 border-terminal-green bg-black text-terminal-green font-mono focus:shadow-terminal-glow-sm"
                   />
                   <Button 
                     onClick={handleAnalyze} 
                     disabled={loading}
                     size="lg"
-                    className="h-14 text-base font-semibold"
+                    className="h-14 text-base font-bold bg-terminal-green text-black hover:bg-terminal-green-light border-2 border-terminal-green shadow-terminal-glow-sm font-mono"
                   >
                     <Search className="h-5 w-5 mr-2" />
-                    {loading ? 'Analyzing...' : 'Analyze'}
+                    {loading ? 'SCANNING...' : 'EXECUTE AUDIT'}
                   </Button>
                 </div>
                 {error && (

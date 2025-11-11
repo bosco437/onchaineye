@@ -256,33 +256,31 @@ function WalletPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-terminal-black text-terminal-green pb-24">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-primary/10 rounded-lg">
-              <Wallet className="h-6 w-6 text-primary" />
-            </div>
+        <div className="mb-8 border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
+          <div className="flex items-center gap-3 mb-2">
+            <Wallet className="h-6 w-6 text-terminal-green animate-pulse" />
             <div>
-              <h1 className="text-3xl font-bold">Wallet Tracker</h1>
-              <p className="text-muted-foreground">Track wallets across Ethereum, Base, BNB Chain, Optimism, Arbitrum, and Polygon</p>
+              <h1 className="text-3xl font-bold font-mono tracking-wider">{'>'} WALLET TRACKER</h1>
+              <p className="text-terminal-green-dark text-sm font-mono mt-1">Multi-chain wallet monitoring system</p>
             </div>
           </div>
         </div>
 
         {/* Watchlist Section */}
         {session?.user && watchlist.length > 0 && (
-          <Card className="mb-8">
+          <Card className="mb-8 border-2 border-terminal-green-dark bg-black/50 shadow-terminal-glow-sm">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Star className="h-5 w-5 text-yellow-500" />
-                    My Watchlist
+                  <CardTitle className="flex items-center gap-2 text-terminal-green font-mono">
+                    <Star className="h-5 w-5 text-terminal-green" />
+                    {'>'} WATCHLIST
                   </CardTitle>
-                  <CardDescription>
-                    Quick access to your tracked wallets with real-time transaction alerts
+                  <CardDescription className="text-terminal-green-dark font-mono text-sm">
+                    Monitored wallets with real-time alerts
                   </CardDescription>
                 </div>
               </div>
@@ -292,7 +290,7 @@ function WalletPageContent() {
                 {watchlist.map((item) => (
                   <div
                     key={item.id}
-                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors cursor-pointer"
+                    className="border-2 border-terminal-green-darker rounded p-4 hover:border-terminal-green hover:shadow-terminal-glow-sm transition-all cursor-pointer bg-black/30"
                     onClick={() => loadWatchlistWallet(item)}
                   >
                     <div className="flex items-start justify-between mb-3">
@@ -331,23 +329,20 @@ function WalletPageContent() {
 
         {/* Search Section */}
         <Card 
-          className="mb-8 border-2 bg-background/95 backdrop-blur-xl shadow-2xl"
-          style={{
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08)'
-          }}
+          className="mb-8 border-2 border-terminal-green bg-black/50 shadow-terminal-glow backdrop-blur-sm"
         >
           <CardHeader className="space-y-4 pb-6">
-            <div className="text-center space-y-3">
-              <CardTitle className="text-3xl font-bold">Search Wallet</CardTitle>
-              <CardDescription className="text-base">
-                Enter a wallet address to view balance, transactions, and token holdings across multiple chains
+            <div className="space-y-3">
+              <CardTitle className="text-2xl font-bold font-mono text-terminal-green">{'>'} WALLET SEARCH</CardTitle>
+              <CardDescription className="text-base text-terminal-green-dark font-mono">
+                Query blockchain for wallet data across supported networks
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-6 pb-8">
             <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground">Select Chain</label>
+                <label className="text-sm font-semibold text-terminal-green font-mono">{'>'} SELECT_CHAIN:</label>
                 <Select value={selectedChain} onValueChange={(value) => setSelectedChain(value as ChainId)}>
                   <SelectTrigger className="w-full h-14 text-base border-2">
                     <SelectValue placeholder="Select Chain" />
@@ -362,28 +357,28 @@ function WalletPageContent() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground">Wallet Address</label>
+                <label className="text-sm font-semibold text-terminal-green font-mono">{'>'} WALLET_ADDRESS:</label>
                 <Input
                   type="text"
-                  placeholder="Enter wallet address (0x... or Solana address)"
+                  placeholder="0x... or Solana address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                  className="h-14 text-base border-2 font-mono"
+                  className="h-14 text-base border-2 border-terminal-green bg-black text-terminal-green font-mono focus:shadow-terminal-glow-sm"
                 />
               </div>
               <Button 
                 onClick={handleSearch} 
                 disabled={loading}
-                className="w-full h-14 text-base font-semibold"
+                className="w-full h-14 text-base font-bold bg-terminal-green text-black hover:bg-terminal-green-light border-2 border-terminal-green shadow-terminal-glow-sm font-mono"
                 size="lg"
               >
                 <Search className="h-5 w-5 mr-2" />
-                {loading ? 'Searching...' : 'Search Wallet'}
+                {loading ? 'SCANNING...' : 'EXECUTE SEARCH'}
               </Button>
               {error && (
-                <div className="p-4 bg-destructive/10 border-2 border-destructive/20 rounded-lg">
-                  <p className="text-sm text-destructive font-medium">{error}</p>
+                <div className="p-4 bg-red-950 border-2 border-red-500 rounded">
+                  <p className="text-sm text-red-500 font-mono">ERROR: {error}</p>
                 </div>
               )}
             </div>
@@ -424,20 +419,20 @@ function WalletPageContent() {
 
             {/* Balance Overview */}
             <div className="grid md:grid-cols-4 gap-6 mb-8">
-              <Card className="md:col-span-1">
+              <Card className="md:col-span-1 border-2 border-terminal-green bg-black/50 shadow-terminal-glow">
                 <CardHeader className="pb-3">
-                  <CardDescription>Total Portfolio Value</CardDescription>
+                  <CardDescription className="text-terminal-green-dark font-mono text-xs">PORTFOLIO_VALUE</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-primary">
+                  <p className="text-3xl font-bold text-terminal-green font-mono">
                     ${calculatePortfolioValue().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="border-2 shadow-lg">
+              <Card className="border-2 border-terminal-green-dark bg-black/50">
                 <CardHeader className="pb-3">
-                  <CardDescription>Wallet Address</CardDescription>
+                  <CardDescription className="text-terminal-green-dark font-mono text-xs">WALLET_ADDRESS</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between">
