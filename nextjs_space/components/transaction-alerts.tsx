@@ -233,10 +233,10 @@ export function TransactionAlerts() {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-full sm:max-w-lg">
+      <SheetContent className="w-full sm:max-w-lg" style={{ WebkitTextSizeAdjust: '100%', textSizeAdjust: '100%' }}>
         <SheetHeader>
-          <SheetTitle>Transaction Alerts</SheetTitle>
-          <SheetDescription>
+          <SheetTitle className="text-lg">Transaction Alerts</SheetTitle>
+          <SheetDescription className="text-base">
             Real-time notifications for your watched wallets
           </SheetDescription>
         </SheetHeader>
@@ -270,7 +270,7 @@ export function TransactionAlerts() {
           {alerts.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Bell className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No transaction alerts yet</p>
+              <p className="text-base">No transaction alerts yet</p>
               <p className="text-sm mt-2">
                 Add wallets to your watchlist to receive alerts
               </p>
@@ -304,17 +304,17 @@ export function TransactionAlerts() {
                     </Button>
                   </div>
 
-                  <div className="space-y-2.5 text-sm">
+                  <div className="space-y-2.5 text-sm md:text-sm" style={{ WebkitTextSizeAdjust: '100%' }}>
                     <div>
-                      <span className="text-muted-foreground font-medium">Wallet:</span>
-                      <p className="font-mono text-xs mt-0.5 break-all">
+                      <span className="text-muted-foreground font-medium text-sm">Wallet:</span>
+                      <p className="font-mono text-sm mt-0.5 break-all">
                         {alert.watchlist.name || alert.watchlist.address.slice(0, 10) + '...'}
                       </p>
                     </div>
 
                     {(alert.txType === 'BUY' || alert.txType === 'SELL') && (
                       <div className="bg-muted/50 p-3 rounded-md border">
-                        <span className="text-muted-foreground font-medium text-xs">
+                        <span className="text-muted-foreground font-medium text-sm">
                           {alert.txType === 'BUY' ? '🟢 Bought:' : '🔴 Sold:'}
                         </span>
                         <p className="font-bold text-base mt-1">
@@ -325,14 +325,14 @@ export function TransactionAlerts() {
 
                     {alert.txType !== 'BUY' && alert.txType !== 'SELL' && (
                       <div>
-                        <span className="text-muted-foreground font-medium">Amount:</span>
-                        <p className="font-semibold mt-0.5">
+                        <span className="text-muted-foreground font-medium text-sm">Amount:</span>
+                        <p className="font-semibold mt-0.5 text-sm">
                           {formatAmount(alert.value, alert.tokenAmount, alert.tokenSymbol)}
                         </p>
                       </div>
                     )}
 
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-sm text-muted-foreground">
                       <span className="font-medium">Time:</span> {new Date(alert.timestamp).toLocaleString()}
                     </div>
                   </div>
@@ -340,16 +340,17 @@ export function TransactionAlerts() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full mt-3"
+                    className="w-full mt-3 text-sm"
                     asChild
                   >
                     <a
                       href={getExplorerUrl(alert.chain, alert.txHash)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      className="text-sm"
                     >
                       View on Explorer
-                      <ExternalLink className="h-3 w-3 ml-2" />
+                      <ExternalLink className="h-4 w-4 ml-2" />
                     </a>
                   </Button>
                 </div>

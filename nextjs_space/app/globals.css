@@ -2,6 +2,42 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Prevent mobile auto-zoom */
+html {
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+/* Prevent zoom on input focus for iOS */
+input,
+select,
+textarea,
+button {
+  font-size: 16px !important;
+}
+
+/* Ensure minimum font size on mobile to prevent auto-zoom */
+@media screen and (max-width: 768px) {
+  body {
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  
+  /* Override small text on mobile to prevent zoom */
+  .text-xs {
+    font-size: 0.875rem !important; /* 14px */
+  }
+  
+  .text-sm {
+    font-size: 0.9375rem !important; /* 15px */
+  }
+}
  
 @layer base {
   :root {
