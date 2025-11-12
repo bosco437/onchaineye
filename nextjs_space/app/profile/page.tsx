@@ -335,7 +335,7 @@ function ProfilePage() {
                 <Button
                   onClick={handleTriggerWatchlist}
                   disabled={triggeringWatchlist}
-                  className="bg-terminal-green text-black hover:bg-terminal-green-light font-mono font-bold"
+                  className="w-full h-12 bg-terminal-white text-black hover:bg-terminal-white-light border-2 border-terminal-white shadow-terminal-glow font-mono font-bold"
                 >
                   {triggeringWatchlist ? (
                     <>
