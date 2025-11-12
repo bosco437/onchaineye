@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { Connection, PublicKey } from '@solana/web3.js'
 import { notifyLaunchSubmission } from '@/lib/telegram'
 import { uploadFile } from '@/lib/s3'
 
@@ -97,7 +96,7 @@ export async function POST(request: NextRequest) {
       )
     }
     
-    // Verify payment transaction on Solana
+    // Verify payment transaction on BNB Smart Chain
     console.log('Verifying payment transaction:', paymentTxHash)
     const paymentVerified = await verifyPaymentTransaction(paymentTxHash)
     
@@ -106,7 +105,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { 
           error: 'Payment transaction could not be verified', 
-          details: 'Please ensure you sent exactly 0.2 SOL to 9phCwKW1pf7K2TkccXPrN1uBp3pFjjprw3Fpqh34s63t and the transaction is confirmed on Solana blockchain. Wait a few seconds and try again if transaction just completed.'
+          details: 'Please ensure you sent exactly 0.01 BNB to 0xeACb3D7b1782E6eBc25E048C6BAFbbDEf4972955 on BNB Smart Chain and the transaction is confirmed. Wait a few seconds and try again if transaction just completed.'
         },
         { status: 400 }
       )
@@ -177,57 +176,87 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Helper function to verify Solana payment transaction
+// Helper function to verify BNB Smart Chain payment transaction
 async function verifyPaymentTransaction(txHash: string): Promise<boolean> {
   try {
-    const rpcUrl = process.env.HELIUS_API_KEY 
-      ? `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`
-      : 'https://api.mainnet-beta.solana.com'
+    const alchemyApiKey = process.env.ALCHEMY_API_KEY
     
-    console.log('Connecting to Solana RPC...')
-    const connection = new Connection(rpcUrl, 'confirmed')
-    const expectedRecipient = '9phCwKW1pf7K2TkccXPrN1uBp3pFjjprw3Fpqh34s63t'
-    const expectedAmount = 0.2 * 1e9 // 0.2 SOL in lamports
+    if (!alchemyApiKey) {
+      console.error('ALCHEMY_API_KEY not configured')
+      return false
+    }
     
-    // Get transaction details
-    console.log('Fetching transaction:', txHash)
-    const tx = await connection.getTransaction(txHash, {
-      maxSupportedTransactionVersion: 0
+    const expectedRecipient = '0xeACb3D7b1782E6eBc25E048C6BAFbbDEf4972955'.toLowerCase()
+    const expectedAmount = BigInt('10000000000000000') // 0.01 BNB in wei
+    
+    // Use Alchemy API to get transaction receipt
+    const url = `https://bnb-mainnet.g.alchemy.com/v2/${alchemyApiKey}`
+    
+    console.log('Fetching BNB Smart Chain transaction:', txHash)
+    
+    // Get transaction receipt
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'eth_getTransactionReceipt',
+        params: [txHash]
+      })
     })
     
-    if (!tx || !tx.meta) {
-      console.log('Transaction not found or no metadata')
+    const data = await response.json()
+    
+    if (!data.result) {
+      console.log('Transaction not found or not confirmed')
       return false
     }
+    
+    const receipt = data.result
     
     // Check if transaction was successful
-    if (tx.meta.err) {
-      console.log('Transaction failed with error:', tx.meta.err)
+    if (receipt.status !== '0x1') {
+      console.log('Transaction failed')
       return false
     }
     
-    // Find the recipient in the transaction accounts
-    const recipientPubkey = new PublicKey(expectedRecipient)
-    const recipientIndex = tx.transaction.message.staticAccountKeys.findIndex(
-      (key) => key.equals(recipientPubkey)
-    )
+    // Get full transaction details to check value and recipient
+    const txResponse = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'eth_getTransactionByHash',
+        params: [txHash]
+      })
+    })
     
-    if (recipientIndex === -1) {
-      console.log('Expected recipient not found in transaction')
+    const txData = await txResponse.json()
+    
+    if (!txData.result) {
+      console.log('Transaction details not found')
       return false
     }
     
-    // Check balance change for recipient
-    const preBalance = tx.meta.preBalances[recipientIndex]
-    const postBalance = tx.meta.postBalances[recipientIndex]
-    const received = postBalance - preBalance
+    const tx = txData.result
     
-    console.log(`Payment verification: Expected ${expectedAmount} lamports, received ${received} lamports`)
+    // Verify recipient
+    if (tx.to?.toLowerCase() !== expectedRecipient) {
+      console.log(`Wrong recipient: expected ${expectedRecipient}, got ${tx.to?.toLowerCase()}`)
+      return false
+    }
     
-    // Allow small variance for fees (within 1%)
-    const minAmount = expectedAmount * 0.99
+    // Verify amount (convert hex to BigInt)
+    const receivedAmount = BigInt(tx.value)
     
-    const isValid = received >= minAmount
+    console.log(`Payment verification: Expected ${expectedAmount} wei, received ${receivedAmount} wei`)
+    
+    // Allow small variance (within 1%)
+    const minAmount = (expectedAmount * BigInt(99)) / BigInt(100)
+    
+    const isValid = receivedAmount >= minAmount
     console.log('Payment valid:', isValid)
     
     return isValid

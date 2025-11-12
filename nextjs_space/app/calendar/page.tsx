@@ -176,9 +176,9 @@ function CalendarPageContent() {
       return
     }
 
-    // Validate transaction hash format (should be base58, ~88 chars for Solana)
-    if (formData.paymentTxHash.length < 80) {
-      const errorMsg = 'Invalid transaction hash format. Solana transaction signatures should be approximately 88 characters long.'
+    // Validate transaction hash format (should be 0x + 64 hex chars for BNB Smart Chain)
+    if (!formData.paymentTxHash.startsWith('0x') || formData.paymentTxHash.length !== 66) {
+      const errorMsg = 'Invalid transaction hash format. BNB Smart Chain transaction hashes should start with "0x" and be 66 characters long.'
       setFormError(errorMsg)
       toast.error(errorMsg, { duration: 10000 })
       return
@@ -523,7 +523,7 @@ function CalendarPageContent() {
               <DialogHeader>
                 <DialogTitle>Submit Token Launch</DialogTitle>
                 <DialogDescription>
-                  Fill in the details below and pay 0.2 SOL to list your token launch
+                  Fill in the details below and pay 0.01 BNB to list your token launch
                 </DialogDescription>
               </DialogHeader>
               
@@ -626,12 +626,12 @@ function CalendarPageContent() {
                 </div>
 
                 <div className="p-4 bg-yellow-50 dark:bg-yellow-950 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                  <p className="text-sm font-medium mb-2">Payment Required: 0.2 SOL</p>
+                  <p className="text-sm font-medium mb-2">Payment Required: 0.01 BNB</p>
                   <p className="text-xs text-muted-foreground mb-2">
-                    Send 0.2 SOL to the following address:
+                    Send 0.01 BNB to the following address on BNB Smart Chain:
                   </p>
                   <code className="block p-2 bg-background rounded text-xs font-mono break-all">
-                    9phCwKW1pf7K2TkccXPrN1uBp3pFjjprw3Fpqh34s63t
+                    0xeACb3D7b1782E6eBc25E048C6BAFbbDEf4972955
                   </code>
                 </div>
 
@@ -641,11 +641,11 @@ function CalendarPageContent() {
                     id="paymentTxHash"
                     value={formData.paymentTxHash}
                     onChange={(e) => setFormData({ ...formData, paymentTxHash: e.target.value })}
-                    placeholder="Enter your Solana transaction hash"
+                    placeholder="Enter your BNB Smart Chain transaction hash"
                     required
                   />
                   <p className="text-xs text-muted-foreground">
-                    Paste the transaction hash after sending 0.2 SOL (should be ~88 characters)
+                    Paste the transaction hash after sending 0.01 BNB (starts with 0x)
                   </p>
                 </div>
 
