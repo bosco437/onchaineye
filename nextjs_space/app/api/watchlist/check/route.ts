@@ -134,11 +134,13 @@ export async function POST(request: NextRequest) {
             const tokenAmount = transfer.value || 0;
             const rawContract = transfer.rawContract?.address || '';
             
-            // Format the amount
-            const formattedAmount = formatTokenAmount(
-              tokenAmount,
-              transfer.rawContract?.decimal || 18
-            );
+            // Format the amount - Solana already provides formatted values
+            const formattedAmount = isSolana && transfer.valueFormatted
+              ? transfer.valueFormatted
+              : formatTokenAmount(
+                  tokenAmount,
+                  transfer.rawContract?.decimal || 18
+                );
 
             // Create timestamp from block metadata
             const timestamp = transfer.metadata?.blockTimestamp 

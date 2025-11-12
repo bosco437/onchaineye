@@ -367,6 +367,7 @@ export async function getSolanaTokenTransfers(address: string, limit: number = 3
               direction: isBuy ? 'IN' : 'OUT',
               asset: transfer.tokenSymbol || transfer.mint,
               value: transfer.tokenAmount || 0,
+              valueFormatted: String(transfer.tokenAmount || 0), // Already human-readable
               rawContract: {
                 address: transfer.mint,
                 decimal: transfer.decimals || 9
