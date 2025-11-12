@@ -86,6 +86,16 @@ function WalletPageContent() {
     }
   }, [walletData, watchlist, selectedChain]);
 
+  // Clear wallet data when chain changes to force a new search
+  useEffect(() => {
+    if (walletData) {
+      // Only clear if there's existing data and user manually changed chain
+      setWalletData(null);
+      setTransactions([]);
+      setTokens([]);
+    }
+  }, [selectedChain]);
+
   const mapChainToEnum = (chainId: ChainId): string => {
     const mapping: Record<ChainId, string> = {
       ethereum: 'ETHEREUM',

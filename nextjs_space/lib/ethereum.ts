@@ -317,6 +317,11 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
     // Try Moralis API first
     if (MORALIS_API_KEY && chainConfig.moralisChainId) {
       try {
+        console.log(`=== DEBUG TOKEN BALANCES ===`);
+        console.log(`Address: ${address}`);
+        console.log(`Chain ID: ${chainId}`);
+        console.log(`Chain Name: ${chainConfig.name}`);
+        console.log(`Moralis Chain ID: ${chainConfig.moralisChainId}`);
         console.log(`Fetching token balances for ${address} on ${chainId} using Moralis...`);
         
         const response = await axios.get(`${MORALIS_BASE_URL}/${address}/erc20`, {
@@ -331,6 +336,7 @@ export async function getTokenBalances(address: string, chainId: ChainId = 'ethe
 
         console.log(`Moralis API response status: ${response.status}`);
         console.log(`Moralis API returned ${response.data?.length || 0} tokens`);
+        console.log(`First 3 tokens:`, response.data?.slice(0, 3).map((t: any) => ({ symbol: t.symbol, name: t.name })));
 
         if (response.data && Array.isArray(response.data)) {
           // Process tokens with price data
