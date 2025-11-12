@@ -59,6 +59,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Cleanup watchlist items for expired trial users (non-premium)
+    try {
+      const now = new Date();
+      const expiredTrialUsers = await prisma.user.findMany({
+        where: {
+          isPremium: false,
+          trialEndsAt: {
+            lt: now
+          }
+        },
+        select: { id: true }
+      });
+
+      if (expiredTrialUsers.length > 0) {
+        await prisma.watchlist.deleteMany({
+          where: {
+            userId: {
+              in: expiredTrialUsers.map(u => u.id)
+            }
+          }
+        });
+        console.log(`[Watchlist Check] Cleaned up watchlist items for ${expiredTrialUsers.length} expired trial users`);
+      }
+    } catch (cleanupError) {
+      console.error('[Watchlist Check] Cleanup error:', cleanupError);
+      // Continue with watchlist check even if cleanup fails
+    }
+
     // Get user's Telegram username for notifications
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },

@@ -25,6 +25,11 @@ export async function GET() {
         telegramChatId: true,
         role: true,
         createdAt: true,
+        isPremium: true,
+        trialEndsAt: true,
+        premiumExpiresAt: true,
+        pendingPaymentHash: true,
+        paymentSubmittedAt: true,
       },
     });
 

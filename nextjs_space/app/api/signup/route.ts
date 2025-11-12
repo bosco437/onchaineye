@@ -30,6 +30,10 @@ export async function POST(req: NextRequest) {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12)
 
+    // Set trial period (2 hours from now)
+    const trialEndsAt = new Date()
+    trialEndsAt.setHours(trialEndsAt.getHours() + 2)
+
     // Create user
     const user = await prisma.user.create({
       data: {
@@ -37,6 +41,7 @@ export async function POST(req: NextRequest) {
         name,
         password: hashedPassword,
         role: role === 'admin' ? UserRole.ADMIN : UserRole.USER,
+        trialEndsAt, // 2-hour free trial
       }
     })
 

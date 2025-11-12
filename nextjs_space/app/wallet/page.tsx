@@ -2,14 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
-import { Wallet, Search, TrendingUp, Activity, ExternalLink, Copy, Check, Star, Trash2, Plus } from 'lucide-react';
+import { usePremium } from '@/hooks/use-premium';
+import { Wallet, Search, TrendingUp, Activity, ExternalLink, Copy, Check, Star, Trash2, Plus, Lock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CHAIN_CONFIGS, ChainId } from '@/lib/ethereum';
 import { toast } from 'sonner';
 
@@ -54,6 +57,8 @@ interface WatchlistItem {
 
 function WalletPageContent() {
   const { data: session } = useSession() || {};
+  const router = useRouter();
+  const premiumStatus = usePremium();
   const [address, setAddress] = useState('');
   const [selectedChain, setSelectedChain] = useState<ChainId>('ethereum');
   const [walletData, setWalletData] = useState<WalletData | null>(null);
@@ -265,9 +270,97 @@ function WalletPageContent() {
     return totalValue;
   };
 
+  // Show loading while checking premium status
+  if (premiumStatus.loading) {
+    return (
+      <div className="min-h-screen bg-terminal-black flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-terminal-green" />
+      </div>
+    );
+  }
+
+  // Show premium required page if no access
+  if (!premiumStatus.hasPremiumAccess) {
+    return (
+      <div className="min-h-screen bg-terminal-black text-terminal-green pb-24">
+        <div className="container mx-auto px-4 py-8 max-w-2xl">
+          <Card className="border-2 border-yellow-500 bg-black/80">
+            <CardHeader className="text-center">
+              <div className="flex justify-center mb-4">
+                <Lock className="h-16 w-16 text-yellow-500" />
+              </div>
+              <CardTitle className="text-2xl text-yellow-500 font-mono">PREMIUM FEATURE</CardTitle>
+              <CardDescription className="text-lg mt-2">
+                Wallet Tracker requires a premium subscription
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <Alert className="bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
+                <AlertDescription className="text-center">
+                  <strong>Your free trial has expired.</strong><br />
+                  Subscribe to premium to continue tracking wallets across all chains.
+                </AlertDescription>
+              </Alert>
+
+              <div className="bg-muted p-4 rounded-lg space-y-3">
+                <h3 className="font-bold text-center">Premium Benefits</h3>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Track any wallet across all supported chains</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Real-time transaction alerts via Telegram</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Token balance tracking with USD values</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Unlimited wallet scans</span>
+                  </li>
+                </ul>
+              </div>
+
+              <Button
+                onClick={() => router.push('/premium')}
+                className="w-full h-12 text-lg font-bold"
+              >
+                Subscribe to Premium
+              </Button>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Only 0.02 BNB for 30 days of full access
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-terminal-black text-terminal-green pb-24">
       <div className="container mx-auto px-4 py-8">
+        {/* Trial Warning Banner */}
+        {premiumStatus.isTrialActive && !premiumStatus.isPremium && (
+          <Alert className="mb-6 bg-yellow-50 dark:bg-yellow-950 border-yellow-200 dark:border-yellow-800">
+            <AlertDescription className="flex items-center justify-between">
+              <div>
+                <strong>Free Trial Active:</strong> {premiumStatus.trialMinutesLeft} minutes remaining
+              </div>
+              <Button
+                size="sm"
+                onClick={() => router.push('/premium')}
+              >
+                Subscribe Now
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Header */}
         <div className="mb-8 border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
           <div className="flex items-center gap-3 mb-2">

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { User, Bell, Save, Loader2, CheckCircle, AlertCircle, ExternalLink, RefreshCw, Shield } from 'lucide-react';
+import { User, Bell, Save, Loader2, CheckCircle, AlertCircle, ExternalLink, RefreshCw, Shield, DollarSign, Check, X } from 'lucide-react';
 import { ProtectedRoute } from '@/components/protected-route';
 
 interface UserProfile {
@@ -23,6 +23,15 @@ interface UserProfile {
   createdAt: string;
 }
 
+interface PendingPayment {
+  id: string;
+  email: string;
+  name: string | null;
+  pendingPaymentHash: string;
+  paymentSubmittedAt: string;
+  createdAt: string;
+}
+
 function ProfilePage() {
   const { data: session, status } = useSession() || {};
   const router = useRouter();
@@ -30,6 +39,9 @@ function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [triggeringWatchlist, setTriggeringWatchlist] = useState(false);
+  const [pendingPayments, setPendingPayments] = useState<PendingPayment[]>([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
+  const [processingPayment, setProcessingPayment] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     telegramUsername: '',
@@ -59,11 +71,56 @@ function ProfilePage() {
         name: data.name || '',
         telegramUsername: data.telegramUsername || '',
       });
+      
+      // If admin, fetch pending payments
+      if (data.role === 'ADMIN') {
+        fetchPendingPayments();
+      }
     } catch (error) {
       console.error('Error fetching profile:', error);
       toast.error('Failed to load profile');
     } finally {
       setLoading(false);
+    }
+  };
+  
+  const fetchPendingPayments = async () => {
+    setLoadingPayments(true);
+    try {
+      const response = await fetch('/api/premium/pending');
+      if (response.ok) {
+        const data = await response.json();
+        setPendingPayments(data.payments || []);
+      }
+    } catch (error) {
+      console.error('Error fetching pending payments:', error);
+    } finally {
+      setLoadingPayments(false);
+    }
+  };
+  
+  const handlePaymentAction = async (userId: string, action: 'approve' | 'reject') => {
+    setProcessingPayment(userId);
+    try {
+      const response = await fetch('/api/premium/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, action })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        toast.success(action === 'approve' ? 'Payment approved and premium activated!' : 'Payment rejected');
+        fetchPendingPayments(); // Refresh the list
+      } else {
+        toast.error(data.error || `Failed to ${action} payment`);
+      }
+    } catch (error) {
+      console.error(`Error ${action}ing payment:`, error);
+      toast.error(`Failed to ${action} payment`);
+    } finally {
+      setProcessingPayment(null);
     }
   };
 
@@ -322,7 +379,101 @@ function ProfilePage() {
                 Administrative tools and system management
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
+              {/* Pending Payment Approvals */}
+              <div className="bg-terminal-green/10 border border-terminal-green-dark rounded-lg p-4">
+                <h4 className="text-terminal-green font-mono font-semibold mb-2 flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" />
+                  Premium Payment Approvals
+                </h4>
+                <p className="text-terminal-green-dark text-sm font-mono mb-4">
+                  Review and approve pending premium subscription payments (0.02 BNB each).
+                </p>
+                
+                {loadingPayments ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-terminal-green" />
+                  </div>
+                ) : pendingPayments.length === 0 ? (
+                  <div className="text-center py-8 text-terminal-green-dark font-mono text-sm">
+                    No pending payments
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {pendingPayments.map((payment) => (
+                      <div
+                        key={payment.id}
+                        className="bg-black/50 border border-terminal-green-dark rounded-lg p-4 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="text-terminal-green font-mono font-semibold">
+                              {payment.name || 'Unknown User'}
+                            </div>
+                            <div className="text-terminal-green-dark text-sm font-mono break-all">
+                              {payment.email}
+                            </div>
+                            <div className="text-terminal-green-dark text-xs font-mono mt-1">
+                              Submitted: {new Date(payment.paymentSubmittedAt).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="bg-black border border-terminal-green-dark/50 rounded p-2">
+                          <div className="text-xs text-terminal-green-dark font-mono mb-1">TX Hash:</div>
+                          <div className="text-terminal-green text-xs font-mono break-all">
+                            {payment.pendingPaymentHash}
+                          </div>
+                          <a
+                            href={`https://bscscan.com/tx/${payment.pendingPaymentHash}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:text-blue-300 text-xs font-mono inline-flex items-center gap-1 mt-2"
+                          >
+                            View on BscScan <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <Button
+                            onClick={() => handlePaymentAction(payment.id, 'approve')}
+                            disabled={processingPayment === payment.id}
+                            className="flex-1 bg-green-600 hover:bg-green-700 text-white font-mono"
+                            size="sm"
+                          >
+                            {processingPayment === payment.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Check className="h-4 w-4 mr-1" />
+                                Approve
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            onClick={() => handlePaymentAction(payment.id, 'reject')}
+                            disabled={processingPayment === payment.id}
+                            variant="outline"
+                            className="flex-1 border-red-600 text-red-600 hover:bg-red-600 hover:text-white font-mono"
+                            size="sm"
+                          >
+                            {processingPayment === payment.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <X className="h-4 w-4 mr-1" />
+                                Reject
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              
+              {/* Watchlist Alert System */}
               <div className="bg-terminal-green/10 border border-terminal-green-dark rounded-lg p-4">
                 <h4 className="text-terminal-green font-mono font-semibold mb-2 flex items-center gap-2">
                   <RefreshCw className="h-4 w-4" />

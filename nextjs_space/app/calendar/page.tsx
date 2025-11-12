@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { ProtectedRoute } from '@/components/protected-route'
+import { usePremium } from '@/hooks/use-premium'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -12,7 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { Calendar, Plus, Clock, ExternalLink, Bell, CheckCircle2, XCircle, Loader2, Trash2 } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Calendar, Plus, Clock, ExternalLink, Bell, CheckCircle2, XCircle, Loader2, Trash2, Lock, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 
@@ -37,6 +40,8 @@ interface TokenLaunch {
 
 function CalendarPageContent() {
   const { data: session } = useSession() || {}
+  const router = useRouter()
+  const premiumStatus = usePremium()
   const [upcomingLaunches, setUpcomingLaunches] = useState<TokenLaunch[]>([])
   const [launchedTokens, setLaunchedTokens] = useState<TokenLaunch[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<TokenLaunch[]>([])
@@ -498,9 +503,97 @@ function CalendarPageContent() {
     )
   }
 
+  // Show loading while checking premium status
+  if (premiumStatus.loading) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-terminal-white" />
+      </div>
+    )
+  }
+
+  // Show premium required page if no access
+  if (!premiumStatus.hasPremiumAccess) {
+    return (
+      <div className="min-h-screen bg-black text-terminal-white pb-24">
+        <div className="container mx-auto px-4 py-8 max-w-2xl">
+          <Card className="border-2 border-yellow-500 bg-black/80">
+            <CardHeader className="text-center">
+              <div className="flex justify-center mb-4">
+                <Lock className="h-16 w-16 text-yellow-500" />
+              </div>
+              <CardTitle className="text-2xl text-yellow-500 font-mono">PREMIUM FEATURE</CardTitle>
+              <CardDescription className="text-lg mt-2">
+                Token Launch Calendar requires a premium subscription
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <Alert className="bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
+                <AlertDescription className="text-center">
+                  <strong>Your free trial has expired.</strong><br />
+                  Subscribe to premium to submit and view token launches.
+                </AlertDescription>
+              </Alert>
+
+              <div className="bg-muted p-4 rounded-lg space-y-3">
+                <h3 className="font-bold text-center">Premium Benefits</h3>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Submit your token launches to the calendar</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>View all upcoming and launched tokens</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Get notified of new token launches via Telegram</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                    <span>Access full wallet tracking and watchlist features</span>
+                  </li>
+                </ul>
+              </div>
+
+              <Button
+                onClick={() => router.push('/premium')}
+                className="w-full h-12 text-lg font-bold"
+              >
+                Subscribe to Premium
+              </Button>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Only 0.02 BNB for 30 days of full access
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 pb-24 bg-black text-terminal-white min-h-screen">
       <div className="space-y-8">
+        {/* Trial Warning Banner */}
+        {premiumStatus.isTrialActive && !premiumStatus.isPremium && (
+          <Alert className="bg-yellow-50 dark:bg-yellow-950 border-yellow-200 dark:border-yellow-800">
+            <AlertDescription className="flex items-center justify-between">
+              <div>
+                <strong>Free Trial Active:</strong> {premiumStatus.trialMinutesLeft} minutes remaining
+              </div>
+              <Button
+                size="sm"
+                onClick={() => router.push('/premium')}
+              >
+                Subscribe Now
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         <div className="flex items-center justify-between border-2 border-terminal-white p-6 bg-black/50 shadow-terminal-glow-sm">
           <div>
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold flex items-center gap-3 font-mono tracking-wider text-terminal-white break-words">

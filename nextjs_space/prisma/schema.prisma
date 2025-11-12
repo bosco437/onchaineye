@@ -22,6 +22,13 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  
+  // Premium subscription fields
+  isPremium       Boolean   @default(false)
+  trialEndsAt     DateTime? // Trial expires 2 hours after account creation
+  premiumExpiresAt DateTime? // Premium subscription expiration
+  pendingPaymentHash String? // BNB payment hash awaiting admin approval
+  paymentSubmittedAt DateTime? // When user submitted payment
 
   // Relations
   accounts      Account[]
