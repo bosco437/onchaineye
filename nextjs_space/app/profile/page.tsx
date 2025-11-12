@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { User, Bell, Save, Loader2 } from 'lucide-react';
+import { User, Bell, Save, Loader2, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import { ProtectedRoute } from '@/components/protected-route';
 
 interface UserProfile {
@@ -18,6 +18,7 @@ interface UserProfile {
   email: string;
   name: string | null;
   telegramUsername: string | null;
+  telegramConnected: boolean;
   role: string;
   createdAt: string;
 }
@@ -167,15 +168,78 @@ function ProfilePage() {
         {/* Telegram Notifications */}
         <Card className="border-slate-700 bg-slate-800/50 backdrop-blur">
           <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
-              <Bell className="h-5 w-5 text-primary" />
-              Telegram Notifications
-            </CardTitle>
-            <CardDescription>
-              Connect your Telegram account to receive real-time notifications
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Bell className="h-5 w-5 text-primary" />
+                  Telegram Notifications
+                </CardTitle>
+                <CardDescription>
+                  Connect your Telegram account to receive real-time notifications
+                </CardDescription>
+              </div>
+              {profile?.telegramUsername && (
+                <Badge 
+                  variant={profile.telegramConnected ? "default" : "secondary"} 
+                  className={`flex items-center gap-1 ${profile.telegramConnected ? "bg-green-600" : "bg-yellow-600"}`}
+                >
+                  {profile.telegramConnected ? (
+                    <>
+                      <CheckCircle className="h-3 w-3" />
+                      Connected
+                    </>
+                  ) : (
+                    <>
+                      <AlertCircle className="h-3 w-3" />
+                      Setup Required
+                    </>
+                  )}
+                </Badge>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Connection Status Alert */}
+            {profile?.telegramUsername && !profile.telegramConnected && (
+              <div className="bg-yellow-900/30 border border-yellow-500/50 rounded-lg p-4">
+                <div className="flex gap-2">
+                  <AlertCircle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                  <div className="space-y-2">
+                    <p className="text-white font-semibold">Action Required</p>
+                    <p className="text-sm text-slate-300">
+                      You've saved your Telegram username, but you need to start a conversation with the bot to activate notifications.
+                    </p>
+                    <Button
+                      onClick={() => window.open('https://t.me/Onchaineye_bot?start=connect', '_blank')}
+                      className="mt-2 bg-blue-600 hover:bg-blue-700"
+                      size="sm"
+                    >
+                      Open @Onchaineye_bot
+                      <ExternalLink className="h-3 w-3 ml-1" />
+                    </Button>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Click the button above, then send <code className="bg-slate-800 px-1 py-0.5 rounded">/start</code> to the bot
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Success Alert */}
+            {profile?.telegramConnected && (
+              <div className="bg-green-900/30 border border-green-500/50 rounded-lg p-4">
+                <div className="flex gap-2">
+                  <CheckCircle className="h-5 w-5 text-green-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-white font-semibold">Telegram Connected!</p>
+                    <p className="text-sm text-slate-300 mt-1">
+                      You'll receive real-time alerts for wallet transactions, token launches, and account updates.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div>
               <Label htmlFor="telegram" className="text-slate-300">
                 Telegram Username
@@ -193,24 +257,29 @@ function ProfilePage() {
               </p>
             </div>
 
-            <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4 space-y-3">
-              <h4 className="text-white font-semibold flex items-center gap-2">
-                <Bell className="h-4 w-4" />
-                How to enable notifications:
-              </h4>
-              <ol className="text-sm text-slate-300 space-y-2 list-decimal list-inside">
-                <li>Open Telegram and search for <code className="bg-slate-800 px-2 py-0.5 rounded">@Onchaineye_bot</code></li>
-                <li>Start a conversation with the bot by clicking "Start"</li>
-                <li>Enter your Telegram username above and save</li>
-                <li>You'll receive notifications for:
-                  <ul className="ml-6 mt-1 space-y-1 list-disc list-inside">
+            {/* Setup Instructions */}
+            {(!profile?.telegramUsername || !profile?.telegramConnected) && (
+              <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4 space-y-3">
+                <h4 className="text-white font-semibold flex items-center gap-2">
+                  <Bell className="h-4 w-4" />
+                  How to enable notifications:
+                </h4>
+                <ol className="text-sm text-slate-300 space-y-2 list-decimal list-inside">
+                  <li>Enter your Telegram username above and click "Save Changes"</li>
+                  <li>Open <a href="https://t.me/Onchaineye_bot" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline inline-flex items-center gap-1">@Onchaineye_bot<ExternalLink className="h-3 w-3" /></a> on Telegram</li>
+                  <li>Send the <code className="bg-slate-800 px-2 py-0.5 rounded">/start</code> command to activate</li>
+                  <li>Refresh this page to see the "Connected" status</li>
+                </ol>
+                <div className="mt-3 pt-3 border-t border-blue-500/30">
+                  <p className="text-xs text-slate-400">You'll receive notifications for:</p>
+                  <ul className="text-xs text-slate-300 mt-1 space-y-1 list-disc list-inside ml-2">
                     <li>Token launch submissions & approvals</li>
-                    <li>Watchlist wallet transactions</li>
+                    <li>Watchlist wallet transactions (buy/sell alerts)</li>
                     <li>Important account updates</li>
                   </ul>
-                </li>
-              </ol>
-            </div>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

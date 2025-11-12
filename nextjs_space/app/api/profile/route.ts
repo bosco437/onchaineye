@@ -22,6 +22,7 @@ export async function GET() {
         email: true,
         name: true,
         telegramUsername: true,
+        telegramChatId: true,
         role: true,
         createdAt: true,
       },
@@ -34,7 +35,11 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json(user);
+    return NextResponse.json({
+      ...user,
+      telegramConnected: !!user.telegramChatId, // Boolean flag for connection status
+      telegramChatId: undefined, // Don't expose the actual chat ID
+    });
   } catch (error) {
     console.error('Error fetching profile:', error);
     return NextResponse.json(
@@ -82,12 +87,17 @@ export async function PATCH(request: NextRequest) {
         email: true,
         name: true,
         telegramUsername: true,
+        telegramChatId: true,
         role: true,
         createdAt: true,
       },
     });
 
-    return NextResponse.json(updatedUser);
+    return NextResponse.json({
+      ...updatedUser,
+      telegramConnected: !!updatedUser.telegramChatId, // Boolean flag for connection status
+      telegramChatId: undefined, // Don't expose the actual chat ID
+    });
   } catch (error) {
     console.error('Error updating profile:', error);
     return NextResponse.json(
