@@ -503,8 +503,8 @@ function CalendarPageContent() {
       <div className="space-y-8">
         <div className="flex items-center justify-between border-2 border-terminal-white p-6 bg-black/50 shadow-terminal-glow-sm">
           <div>
-            <h1 className="text-4xl font-bold flex items-center gap-3 font-mono tracking-wider text-terminal-white">
-              <Calendar className="h-8 w-8 text-terminal-white animate-pulse" />
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold flex items-center gap-3 font-mono tracking-wider text-terminal-white break-words">
+              <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-terminal-white animate-pulse" />
               {'>'} LAUNCH CALENDAR
             </h1>
             <p className="text-terminal-white/70 mt-2 font-mono text-sm">

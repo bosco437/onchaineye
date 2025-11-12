@@ -123,7 +123,7 @@ function AuditPageContent() {
           <div className="flex items-center gap-3">
             <Shield className="h-6 w-6 text-terminal-green animate-pulse" />
             <div>
-              <h1 className="text-3xl font-bold font-mono tracking-wider">{'>'} SECURITY AUDIT</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold font-mono tracking-wider break-words">{'>'} SECURITY AUDIT</h1>
               <p className="text-terminal-green-dark text-sm font-mono mt-1">
                 Smart contract vulnerability scanner
               </p>

@@ -84,7 +84,7 @@ function BubbleMapsPageContent() {
       <div className="container mx-auto max-w-7xl">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent break-words">
             Token Holder Bubble Maps
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">

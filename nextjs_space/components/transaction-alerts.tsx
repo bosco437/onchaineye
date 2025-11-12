@@ -307,7 +307,7 @@ export function TransactionAlerts() {
                   <div className="space-y-2.5 text-sm">
                     <div>
                       <span className="text-muted-foreground font-medium">Wallet:</span>
-                      <p className="font-mono text-xs mt-0.5">
+                      <p className="font-mono text-xs mt-0.5 break-all">
                         {alert.watchlist.name || alert.watchlist.address.slice(0, 10) + '...'}
                       </p>
                     </div>

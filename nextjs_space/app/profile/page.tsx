@@ -108,7 +108,7 @@ function ProfilePage() {
         {/* Header */}
         <div className="flex items-center justify-between border-2 border-terminal-green-dark p-6 bg-black/50 shadow-terminal-glow-sm">
           <div>
-            <h1 className="text-3xl font-bold font-mono tracking-wider flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold font-mono tracking-wider flex items-center gap-2 break-words">
               <User className="h-8 w-8 text-terminal-green animate-pulse" />
               {'>'} USER PROFILE
             </h1>

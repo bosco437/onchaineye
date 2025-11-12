@@ -202,7 +202,7 @@ function AnalyzerPageContent() {
           <div className="flex items-center gap-3">
             <TrendingUp className="h-6 w-6 text-terminal-green animate-pulse" />
             <div>
-              <h1 className="text-3xl font-bold font-mono tracking-wider">{'>'} TOKEN ANALYZER</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold font-mono tracking-wider break-words">{'>'} TOKEN ANALYZER</h1>
               <p className="text-terminal-green-dark text-sm font-mono mt-1">Multi-chain token intelligence system</p>
             </div>
           </div>
@@ -358,8 +358,8 @@ function AnalyzerPageContent() {
                 <CardContent className="space-y-5">
                   <div>
                     <p className="text-sm text-muted-foreground mb-2">Contract Address</p>
-                    <div className="flex items-center justify-between bg-muted p-3 rounded-lg">
-                      <code className="text-sm font-mono">{truncateAddress(tokenData.address)}</code>
+                    <div className="flex items-center justify-between bg-muted p-3 rounded-lg gap-2">
+                      <code className="text-xs sm:text-sm font-mono break-all flex-1 min-w-0">{truncateAddress(tokenData.address)}</code>
                       <div className="flex gap-2">
                         <Button
                           variant="ghost"
@@ -570,8 +570,8 @@ function AnalyzerPageContent() {
                           {analytics.holderDistribution.topHolders.length > 0 && (
                             <div>
                               <p className="font-medium mb-3">Top Holders</p>
-                              <div className="border rounded-lg overflow-hidden">
-                                <table className="w-full">
+                              <div className="border rounded-lg overflow-x-auto">
+                                <table className="w-full min-w-[400px]">
                                   <thead className="bg-muted">
                                     <tr>
                                       <th className="text-left p-3 text-sm font-medium">Rank</th>
@@ -584,9 +584,9 @@ function AnalyzerPageContent() {
                                       <tr key={index} className="border-t">
                                         <td className="p-3">#{index + 1}</td>
                                         <td className="p-3">
-                                          <code className="text-sm font-mono">{truncateAddress(holder.address)}</code>
+                                          <code className="text-xs sm:text-sm font-mono break-all">{truncateAddress(holder.address)}</code>
                                         </td>
-                                        <td className="p-3 text-right font-medium">{holder.percentage}%</td>
+                                        <td className="p-3 text-right font-medium whitespace-nowrap">{holder.percentage}%</td>
                                       </tr>
                                     ))}
                                   </tbody>

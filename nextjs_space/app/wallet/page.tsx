@@ -273,7 +273,7 @@ function WalletPageContent() {
           <div className="flex items-center gap-3 mb-2">
             <Wallet className="h-6 w-6 text-terminal-green animate-pulse" />
             <div>
-              <h1 className="text-3xl font-bold font-mono tracking-wider">{'>'} WALLET TRACKER</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold font-mono tracking-wider break-words">{'>'} WALLET TRACKER</h1>
               <p className="text-terminal-green-dark text-sm font-mono mt-1">Multi-chain wallet monitoring system</p>
             </div>
           </div>
@@ -446,7 +446,7 @@ function WalletPageContent() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between">
-                    <p className="font-mono text-sm">{truncateAddress(walletData.address)}</p>
+                    <p className="font-mono text-sm break-all">{truncateAddress(walletData.address)}</p>
                     <Button
                       variant="ghost"
                       size="default"
@@ -558,14 +558,14 @@ function WalletPageContent() {
                                 </Button>
                               </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-4 text-sm">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                               <div>
                                 <p className="text-muted-foreground mb-1">From</p>
-                                <p className="font-mono">{truncateAddress(tx.from)}</p>
+                                <p className="font-mono break-all text-xs sm:text-sm">{truncateAddress(tx.from)}</p>
                               </div>
                               <div>
                                 <p className="text-muted-foreground mb-1">To</p>
-                                <p className="font-mono">{truncateAddress(tx.to)}</p>
+                                <p className="font-mono break-all text-xs sm:text-sm">{truncateAddress(tx.to)}</p>
                               </div>
                             </div>
                             <div className="mt-2">
@@ -600,9 +600,9 @@ function WalletPageContent() {
                             <div className="flex items-start justify-between gap-4">
                               <div className="flex-1 min-w-0">
                                 <div className="mb-3">
-                                  <p className="font-semibold text-lg mb-1">{token.name}</p>
+                                  <p className="font-semibold text-lg mb-1 break-words">{token.name}</p>
                                   <p className="text-sm text-muted-foreground mb-2">{token.symbol}</p>
-                                  <p className="text-xs font-mono text-muted-foreground">
+                                  <p className="text-xs font-mono text-muted-foreground break-all">
                                     {truncateAddress(token.contractAddress)}
                                   </p>
                                 </div>
