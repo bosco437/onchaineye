@@ -93,12 +93,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Preserve case for Solana addresses (case-sensitive), lowercase for EVM addresses
+    const normalizedAddress = chain === 'solana' ? address : address.toLowerCase();
+
     // Check if already in watchlist
     const existing = await prisma.watchlist.findUnique({
       where: {
         userId_address_chain: {
           userId: session.user.id,
-          address: address.toLowerCase(),
+          address: normalizedAddress,
           chain: mapChainIdToEnum(chain) as any,
         },
       },
@@ -115,7 +118,7 @@ export async function POST(request: NextRequest) {
     const watchlistItem = await prisma.watchlist.create({
       data: {
         userId: session.user.id,
-        address: address.toLowerCase(),
+        address: normalizedAddress,
         chain: mapChainIdToEnum(chain) as any,
         type: type as any,
         name: name || null,

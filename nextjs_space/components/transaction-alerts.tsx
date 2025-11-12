@@ -205,6 +205,12 @@ export function TransactionAlerts() {
   };
 
   const getExplorerUrl = (chain: string, txHash: string) => {
+    // Handle Solana specifically
+    if (chain === 'SOLANA' || chain === 'solana') {
+      return `https://solscan.io/tx/${txHash}`;
+    }
+    
+    // Handle EVM chains
     const chainConfig = Object.values(CHAIN_CONFIGS).find(
       c => c.name.toUpperCase() === chain || c.id === chain.toLowerCase()
     );
