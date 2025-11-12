@@ -380,7 +380,7 @@ function WalletPageContent() {
               <Button 
                 onClick={handleSearch} 
                 disabled={loading}
-                className="w-full h-14 text-base font-bold bg-terminal-green text-black hover:bg-terminal-green-light border-2 border-terminal-green shadow-terminal-glow-sm font-mono"
+                className="w-full h-14 text-base font-bold bg-terminal-white text-black hover:bg-terminal-white-light border-2 border-terminal-white shadow-terminal-glow font-mono"
                 size="lg"
               >
                 <Search className="h-5 w-5 mr-2" />
