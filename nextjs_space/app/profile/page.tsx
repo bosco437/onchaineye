@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { User, Bell, Save, Loader2, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
+import { User, Bell, Save, Loader2, CheckCircle, AlertCircle, ExternalLink, RefreshCw, Shield } from 'lucide-react';
 import { ProtectedRoute } from '@/components/protected-route';
 
 interface UserProfile {
@@ -29,6 +29,7 @@ function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [triggeringWatchlist, setTriggeringWatchlist] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     telegramUsername: '',
@@ -91,6 +92,32 @@ function ProfilePage() {
       toast.error(error instanceof Error ? error.message : 'Failed to update profile');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTriggerWatchlist = async () => {
+    setTriggeringWatchlist(true);
+
+    try {
+      const response = await fetch('/api/admin/trigger-watchlist', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to trigger watchlist check');
+      }
+
+      const result = await response.json();
+      toast.success(`Watchlist check completed! Checked ${result.data?.checked || 0} wallets and created ${result.data?.alertsCreated || 0} new alerts.`);
+    } catch (error) {
+      console.error('Error triggering watchlist:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to trigger watchlist check');
+    } finally {
+      setTriggeringWatchlist(false);
     }
   };
 
@@ -282,6 +309,53 @@ function ProfilePage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Admin Controls */}
+        {profile?.role === 'ADMIN' && (
+          <Card className="border-2 border-terminal-green bg-black/50 backdrop-blur">
+            <CardHeader>
+              <CardTitle className="text-terminal-green font-mono flex items-center gap-2">
+                <Shield className="h-5 w-5 text-terminal-green" />
+                {'>'} ADMIN_CONTROLS
+              </CardTitle>
+              <CardDescription className="text-terminal-green-dark font-mono text-xs">
+                Administrative tools and system management
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-terminal-green/10 border border-terminal-green-dark rounded-lg p-4">
+                <h4 className="text-terminal-green font-mono font-semibold mb-2 flex items-center gap-2">
+                  <RefreshCw className="h-4 w-4" />
+                  Watchlist Alert System
+                </h4>
+                <p className="text-terminal-green-dark text-sm font-mono mb-4">
+                  Manually trigger a full watchlist check for all monitored wallets across all chains. 
+                  This will scan for recent transactions and create alerts if new activity is detected.
+                </p>
+                <Button
+                  onClick={handleTriggerWatchlist}
+                  disabled={triggeringWatchlist}
+                  className="bg-terminal-green text-black hover:bg-terminal-green-light font-mono font-bold"
+                >
+                  {triggeringWatchlist ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      SCANNING WATCHLIST...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      TRIGGER WATCHLIST CHECK
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-terminal-green-dark font-mono mt-2">
+                  Last check: Automatic background job runs every 5 minutes
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Save Button */}
         <div className="flex justify-end">
