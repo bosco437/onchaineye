@@ -165,22 +165,42 @@ export function TransactionAlerts() {
 
   const formatAmount = (value: string, tokenAmount: string | null, tokenSymbol: string | null) => {
     if (tokenAmount && tokenSymbol) {
-      return `${parseFloat(tokenAmount).toLocaleString()} ${tokenSymbol}`;
+      return `${tokenAmount} $${tokenSymbol}`;
     }
     const ethValue = parseFloat(value) / 1e18;
+    if (ethValue === 0) return 'Token Transfer';
     return `${ethValue.toFixed(6)} ETH`;
   };
 
   const getTxTypeColor = (txType: string) => {
     switch (txType) {
+      case 'BUY':
+        return 'bg-green-500/10 text-green-600 border-green-500/20';
+      case 'SELL':
+        return 'bg-red-500/10 text-red-600 border-red-500/20';
       case 'RECEIVE':
-        return 'bg-green-500/10 text-green-600';
+        return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
       case 'SEND':
-        return 'bg-red-500/10 text-red-600';
+        return 'bg-orange-500/10 text-orange-600 border-orange-500/20';
       case 'TOKEN_TRANSFER':
-        return 'bg-blue-500/10 text-blue-600';
+        return 'bg-purple-500/10 text-purple-600 border-purple-500/20';
       default:
-        return 'bg-gray-500/10 text-gray-600';
+        return 'bg-gray-500/10 text-gray-600 border-gray-500/20';
+    }
+  };
+
+  const getTxTypeLabel = (txType: string) => {
+    switch (txType) {
+      case 'BUY':
+        return '🟢 BUY';
+      case 'SELL':
+        return '🔴 SELL';
+      case 'RECEIVE':
+        return '📥 RECEIVE';
+      case 'SEND':
+        return '📤 SEND';
+      default:
+        return txType.replace('_', ' ');
     }
   };
 
@@ -258,14 +278,14 @@ export function TransactionAlerts() {
                     !alert.isRead ? 'bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800' : 'bg-background'
                   }`}
                 >
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={getTxTypeColor(alert.txType)}>
-                        {alert.txType.replace('_', ' ')}
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="outline" className={`${getTxTypeColor(alert.txType)} font-semibold`}>
+                        {getTxTypeLabel(alert.txType)}
                       </Badge>
-                      <Badge variant="outline">{alert.chain}</Badge>
+                      <Badge variant="outline" className="bg-muted">{alert.chain}</Badge>
                       {!alert.isRead && (
-                        <span className="h-2 w-2 rounded-full bg-blue-500" />
+                        <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
                       )}
                     </div>
                     <Button
@@ -278,36 +298,36 @@ export function TransactionAlerts() {
                     </Button>
                   </div>
 
-                  <div className="space-y-2 text-sm">
+                  <div className="space-y-2.5 text-sm">
                     <div>
-                      <span className="text-muted-foreground">Wallet:</span>
-                      <p className="font-mono text-xs">
+                      <span className="text-muted-foreground font-medium">Wallet:</span>
+                      <p className="font-mono text-xs mt-0.5">
                         {alert.watchlist.name || alert.watchlist.address.slice(0, 10) + '...'}
                       </p>
                     </div>
 
-                    <div>
-                      <span className="text-muted-foreground">Amount:</span>
-                      <p className="font-semibold">
-                        {formatAmount(alert.value, alert.tokenAmount, alert.tokenSymbol)}
-                      </p>
-                    </div>
+                    {(alert.txType === 'BUY' || alert.txType === 'SELL') && (
+                      <div className="bg-muted/50 p-3 rounded-md border">
+                        <span className="text-muted-foreground font-medium text-xs">
+                          {alert.txType === 'BUY' ? '🟢 Bought:' : '🔴 Sold:'}
+                        </span>
+                        <p className="font-bold text-base mt-1">
+                          {formatAmount(alert.value, alert.tokenAmount, alert.tokenSymbol)}
+                        </p>
+                      </div>
+                    )}
 
-                    <div>
-                      <span className="text-muted-foreground">From:</span>
-                      <p className="font-mono text-xs">{alert.fromAddress.slice(0, 10)}...</p>
-                    </div>
+                    {alert.txType !== 'BUY' && alert.txType !== 'SELL' && (
+                      <div>
+                        <span className="text-muted-foreground font-medium">Amount:</span>
+                        <p className="font-semibold mt-0.5">
+                          {formatAmount(alert.value, alert.tokenAmount, alert.tokenSymbol)}
+                        </p>
+                      </div>
+                    )}
 
-                    <div>
-                      <span className="text-muted-foreground">To:</span>
-                      <p className="font-mono text-xs">{alert.toAddress.slice(0, 10)}...</p>
-                    </div>
-
-                    <div>
-                      <span className="text-muted-foreground">Time:</span>
-                      <p className="text-xs">
-                        {new Date(alert.timestamp).toLocaleString()}
-                      </p>
+                    <div className="text-xs text-muted-foreground">
+                      <span className="font-medium">Time:</span> {new Date(alert.timestamp).toLocaleString()}
                     </div>
                   </div>
 

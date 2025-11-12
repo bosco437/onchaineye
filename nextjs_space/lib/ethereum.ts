@@ -308,6 +308,102 @@ export async function getWalletTransactions(
 }
 
 /**
+ * Get detailed asset transfers (including token buys/sells) using Etherscan/Moralis API
+ */
+export async function getAssetTransfers(
+  address: string,
+  chainId: ChainId = 'ethereum',
+  limit: number = 20
+): Promise<any[]> {
+  try {
+    const chainConfig = CHAIN_CONFIGS[chainId];
+    
+    // Try Moralis API first for ERC20 token transfers
+    if (MORALIS_API_KEY && chainConfig.moralisChainId) {
+      try {
+        const response = await axios.get(`${MORALIS_BASE_URL}/${address}/erc20/transfers`, {
+          headers: {
+            'X-API-Key': MORALIS_API_KEY,
+          },
+          params: {
+            chain: chainConfig.moralisChainId,
+            limit: limit,
+          },
+        });
+
+        if (response.data && response.data.result) {
+          return response.data.result.map((transfer: any) => {
+            const isIncoming = transfer.to_address?.toLowerCase() === address.toLowerCase();
+            return {
+              hash: transfer.transaction_hash,
+              uniqueId: `${transfer.transaction_hash}-${transfer.log_index}`,
+              from: transfer.from_address,
+              to: transfer.to_address,
+              value: parseFloat(transfer.value || '0'),
+              asset: transfer.token_symbol || 'UNKNOWN',
+              direction: isIncoming ? 'IN' : 'OUT',
+              blockNum: transfer.block_number,
+              rawContract: {
+                address: transfer.address,
+                decimal: parseInt(transfer.token_decimals || '18'),
+              },
+              metadata: {
+                blockTimestamp: transfer.block_timestamp,
+              },
+            };
+          });
+        }
+      } catch (moralisError) {
+        console.log('Moralis token transfers error, falling back to Etherscan:', moralisError);
+      }
+    }
+
+    // Fallback to Etherscan API for token transfers
+    const response = await axios.get(chainConfig.apiUrl, {
+      params: {
+        module: 'account',
+        action: 'tokentx',
+        address: address,
+        startblock: 0,
+        endblock: 99999999,
+        page: 1,
+        offset: limit,
+        sort: 'desc',
+        apikey: EVM_API_KEY,
+      },
+    });
+
+    if (response.data.status === '1' && response.data.result) {
+      return response.data.result.map((transfer: any) => {
+        const isIncoming = transfer.to?.toLowerCase() === address.toLowerCase();
+        return {
+          hash: transfer.hash,
+          uniqueId: `${transfer.hash}-${transfer.logIndex || 0}`,
+          from: transfer.from,
+          to: transfer.to,
+          value: parseFloat(transfer.value || '0'),
+          asset: transfer.tokenSymbol || 'UNKNOWN',
+          direction: isIncoming ? 'IN' : 'OUT',
+          blockNum: transfer.blockNumber,
+          rawContract: {
+            address: transfer.contractAddress,
+            decimal: parseInt(transfer.tokenDecimal || '18'),
+          },
+          metadata: {
+            blockTimestamp: new Date(parseInt(transfer.timeStamp) * 1000).toISOString(),
+          },
+        };
+      });
+    }
+
+    return [];
+  } catch (error) {
+    console.error('Error fetching asset transfers:', error);
+    return [];
+  }
+}
+
+/**
  * Get ERC20 token balances for a wallet address on a specific chain using Moralis API
  */
 export async function getTokenBalances(address: string, chainId: ChainId = 'ethereum'): Promise<any[]> {
