@@ -112,7 +112,7 @@ function ProfilePage() {
       }
 
       const result = await response.json();
-      toast.success(`Watchlist check completed! Checked ${result.data?.checked || 0} wallets and created ${result.data?.alertsCreated || 0} new alerts.`);
+      toast.success(`Watchlist check completed! Checked ${result.walletsChecked || 0} wallets and created ${result.alertsCreated || 0} new alerts.`);
     } catch (error) {
       console.error('Error triggering watchlist:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to trigger watchlist check');
