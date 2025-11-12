@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { ProtectedRoute } from '@/components/protected-route'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -61,6 +61,9 @@ function CalendarPageContent() {
   })
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string>('')
+  
+  // Tab control state
+  const [activeTab, setActiveTab] = useState('upcoming')
 
   // Contract update form
   const [contractData, setContractData] = useState({
@@ -669,20 +672,59 @@ function CalendarPageContent() {
           </Dialog>
         </div>
 
-        <Tabs defaultValue="upcoming" className="w-full">
-          <TabsList className="grid w-full max-w-md grid-cols-4">
-            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-            <TabsTrigger value="launched">Launched</TabsTrigger>
-            <TabsTrigger value="my-submissions">My Submissions</TabsTrigger>
+        <div className="w-full">
+          <div className="flex gap-2 border-b border-terminal-green-dark mb-6">
+            <button
+              onClick={() => setActiveTab('upcoming')}
+              className={cn(
+                "px-4 py-2 font-mono transition-colors",
+                activeTab === 'upcoming' 
+                  ? "border-b-2 border-terminal-green text-terminal-green" 
+                  : "text-terminal-green-dark hover:text-terminal-green"
+              )}
+            >
+              Upcoming
+            </button>
+            <button
+              onClick={() => setActiveTab('launched')}
+              className={cn(
+                "px-4 py-2 font-mono transition-colors",
+                activeTab === 'launched' 
+                  ? "border-b-2 border-terminal-green text-terminal-green" 
+                  : "text-terminal-green-dark hover:text-terminal-green"
+              )}
+            >
+              Launched
+            </button>
+            <button
+              onClick={() => setActiveTab('my-submissions')}
+              className={cn(
+                "px-4 py-2 font-mono transition-colors",
+                activeTab === 'my-submissions' 
+                  ? "border-b-2 border-terminal-green text-terminal-green" 
+                  : "text-terminal-green-dark hover:text-terminal-green"
+              )}
+            >
+              My Submissions
+            </button>
             {session?.user?.role === 'ADMIN' && (
-              <TabsTrigger value="pending">
+              <button
+                onClick={() => setActiveTab('pending')}
+                className={cn(
+                  "px-4 py-2 font-mono transition-colors",
+                  activeTab === 'pending' 
+                    ? "border-b-2 border-terminal-green text-terminal-green" 
+                    : "text-terminal-green-dark hover:text-terminal-green"
+                )}
+              >
                 Pending ({pendingApprovals.length})
-              </TabsTrigger>
+              </button>
             )}
-          </TabsList>
+          </div>
 
-          <TabsContent value="upcoming" className="mt-6">
-            {loading ? (
+          {activeTab === 'upcoming' && (
+            <div className="mt-6">
+              {loading ? (
               <div className="text-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto" />
               </div>
@@ -699,10 +741,12 @@ function CalendarPageContent() {
                 ))}
               </div>
             )}
-          </TabsContent>
+            </div>
+          )}
 
-          <TabsContent value="launched" className="mt-6">
-            {loading ? (
+          {activeTab === 'launched' && (
+            <div className="mt-6">
+              {loading ? (
               <div className="text-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto" />
               </div>
@@ -719,9 +763,11 @@ function CalendarPageContent() {
                 ))}
               </div>
             )}
-          </TabsContent>
+            </div>
+          )}
 
-          <TabsContent value="my-submissions" className="mt-6">
+          {activeTab === 'my-submissions' && (
+            <div className="mt-6">
             {loading ? (
               <div className="text-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto" />
@@ -743,10 +789,11 @@ function CalendarPageContent() {
                 ))}
               </div>
             )}
-          </TabsContent>
+            </div>
+          )}
 
-          {session?.user?.role === 'ADMIN' && (
-            <TabsContent value="pending" className="mt-6">
+          {session?.user?.role === 'ADMIN' && activeTab === 'pending' && (
+            <div className="mt-6">
               {loading ? (
                 <div className="text-center py-12">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto" />
@@ -764,9 +811,9 @@ function CalendarPageContent() {
                   ))}
                 </div>
               )}
-            </TabsContent>
+            </div>
           )}
-        </Tabs>
+        </div>
       </div>
 
       {/* Contract Update Dialog */}

@@ -4,15 +4,17 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { getWalletTransactions, getAssetTransfers, ChainId, CHAIN_CONFIGS } from '@/lib/ethereum';
+import { getSolanaTokenTransfers } from '@/lib/solana';
 import { notifyWalletTransaction } from '@/lib/telegram';
 
-// Map Prisma Chain enum to ChainId
-function mapEnumToChainId(chain: string): ChainId {
-  const mapping: Record<string, ChainId> = {
+// Map Prisma Chain enum to ChainId or 'solana'
+function mapEnumToChainId(chain: string): ChainId | 'solana' {
+  const mapping: Record<string, ChainId | 'solana'> = {
     ETHEREUM: 'ethereum',
     BASE: 'base',
     ARBITRUM: 'arbitrum',
     BSC: 'bnb',
+    SOLANA: 'solana',
   };
   return mapping[chain] || 'ethereum';
 }
@@ -85,13 +87,18 @@ export async function POST(request: NextRequest) {
     for (const wallet of watchlistWallets) {
       try {
         const chainId = mapEnumToChainId(wallet.chain);
-        const chainConfig = CHAIN_CONFIGS[chainId];
+        const isSolana = chainId === 'solana';
+        
+        // Get chain config (only for EVM chains)
+        const chainConfig = isSolana ? null : CHAIN_CONFIGS[chainId as ChainId];
         
         // Get the timestamp of the last checked time or 24 hours ago
         const lastChecked = wallet.lastChecked || new Date(Date.now() - 24 * 60 * 60 * 1000);
         
         // Get recent asset transfers (token buys/sells)
-        const assetTransfers = await getAssetTransfers(wallet.address, chainId, 30);
+        const assetTransfers = isSolana 
+          ? await getSolanaTokenTransfers(wallet.address, 30)
+          : await getAssetTransfers(wallet.address, chainId as ChainId, 30);
         
         // Filter for new transfers since last check
         const newTransfers = assetTransfers.filter((transfer: any) => {
@@ -161,7 +168,9 @@ export async function POST(request: NextRequest) {
               // Send Telegram notification if user has Telegram username
               if (user?.telegramUsername) {
                 try {
-                  const explorerUrl = chainConfig?.explorerUrl || 'https://etherscan.io';
+                  const explorerUrl = isSolana 
+                    ? 'https://solscan.io' 
+                    : (chainConfig?.explorerUrl || 'https://etherscan.io');
                   const action = isBuy ? 'bought' : 'sold';
                   const message = `${formattedAmount} $${tokenSymbol}`;
                   
