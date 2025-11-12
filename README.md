@@ -115,12 +115,7 @@
 
 6. **Open** [http://localhost:3000](http://localhost:3000) in your browser
 
-### Default Admin Account
-
-```
-Email: admin@onchaineye.com
-Password: admin123
-```
+> **Note**: After seeding the database, check your terminal output for the admin account credentials, or create a new admin user through the signup process and manually update the role in the database.
 
 ---
 
