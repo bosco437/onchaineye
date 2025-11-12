@@ -1,4 +1,3 @@
-
 **/node_modules
 .next
 .cache
@@ -19,10 +18,3 @@ out
 .deploy
 .logs
 *.tsbuildinfo
-.env
-.env.local
-.env.production.local
-.env.development.local
-.DS_Store
-*.log
-coverage
