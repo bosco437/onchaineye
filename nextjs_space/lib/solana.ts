@@ -23,6 +23,7 @@ export async function getSolanaBalance(address: string): Promise<number> {
         method: 'getBalance',
         params: [address],
       }),
+      cache: 'no-store',
     });
 
     const data = await response.json();
@@ -59,6 +60,7 @@ export async function getSolanaTokenBalances(address: string) {
           { encoding: 'jsonParsed' },
         ],
       }),
+      cache: 'no-store',
     });
 
     const data = await response.json();
@@ -344,6 +346,7 @@ export async function getSolanaTransactions(address: string, limit: number = 20)
         method: 'getSignaturesForAddress',
         params: [address, { limit }],
       }),
+      cache: 'no-store',
     });
 
     const data = await response.json();
@@ -368,6 +371,7 @@ export async function getSolanaTransactions(address: string, limit: number = 20)
               method: 'getTransaction',
               params: [sig.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }],
             }),
+            cache: 'no-store',
           });
 
           const txData = await txResponse.json();
@@ -473,6 +477,7 @@ export async function getSolanaTokenInfo(mintAddress: string) {
         method: 'getTokenSupply',
         params: [mintAddress],
       }),
+      cache: 'no-store',
     });
 
     const supplyData = await supplyResponse.json();
@@ -515,6 +520,7 @@ export async function analyzeSolanaToken(mintAddress: string) {
         method: 'getTokenLargestAccounts',
         params: [mintAddress],
       }),
+      cache: 'no-store',
     });
 
     const data = await response.json();
