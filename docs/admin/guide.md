@@ -10,13 +10,13 @@ This guide covers administrative features and responsibilities for Onchaineye pl
 - Authenticated admin account
 - Access to the Profile page
 
-### Default Admin Account
-```
-Email: admin@onchaineye.com
-Password: admin123
-```
+### Admin Account Setup
 
-> ⚠️ **Security Notice:** Change the default admin password immediately after first login.
+Admin accounts are created during database seeding. To access the admin account:
+1. Check your server logs after running `yarn prisma db seed` for the generated credentials
+2. Or create a new user and manually update the `role` field to `ADMIN` in the database
+
+> ⚠️ **Security Notice:** Always use strong, unique passwords for admin accounts and never commit credentials to version control.
 
 ## Admin Dashboard
 
